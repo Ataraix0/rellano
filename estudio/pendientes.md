@@ -2,20 +2,6 @@
 
 Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el juego, en el orden acordado.
 
-## En marcha
-
-1. **Decisiones grandes según la escala**: con muchos pisos llegan menos avisos pequeños y, de vez en cuando, una decisión gorda:
-   - venderle un edificio a un fondo o a una promotora;
-   - pasar un edificio a pisos turísticos;
-   - una expropiación;
-   - una subvención para rehabilitar;
-   - que los vecinos te compren sus pisos.
-
-## Orden acordado (estudio «largo-plazo»)
-
-2. **Tiempo continuo**: los días corren solos, con pausa y velocidades ×1, ×2 y ×4, y se paran ante un aviso importante. «Pasar mes» se queda como opción.
-3. **Edificios con problemas especiales** en el mercado: ruina, okupas, herencia en litigio, protección patrimonial, aluminosis.
-
 ## Para estudiar
 
 4. **Modo historia**: un hilo propio con personajes que vuelven década tras década y escenas al empezar y terminar cada capítulo. Sin herencias: se empieza comprando.
@@ -66,5 +52,8 @@ Ya está en el juego:
 - Administrador de fincas.
 - La nevada de Filomena, el recuerdo del 11-M y el de Angrois.
 - Póliza de crédito y rehipoteca.
+- Decisiones grandes según la escala.
+- Tiempo continuo con velocidades y día y noche por mes.
+- Edificios con problemas: ruina, piso ocupado, herencia en litigio, protegido, aluminosis.
 - Dificultad y versión en inglés.
 - Obras a la vista en la fachada y coherencia por épocas.

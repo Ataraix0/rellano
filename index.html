@@ -222,7 +222,7 @@ const tipo=()=>DF().int+(()=>{const y=YN();if(y>=2027)return RATE;let r=TIPOS[0]
 const EL={
   escalera:{n:T('Pintar escalera y portal','Paint the stairs and entrance'),v:5,c:b=>b.flats.length*150,mal:T('La escalera está descuidada: baja poco a poco el ánimo de todos.',"The stairwell looks shabby: everyone's mood slowly drops.")},
   cubierta:{n:T('Impermeabilizar la cubierta','Waterproof the roof'),v:10,c:b=>1500+b.doors*1200,mal:T('Goteras en la última planta en otoño e invierno.',"Leaks on the top floor in autumn and winter.")},
-  fachada:{n:T('Rehabilitar la fachada','Restore the facade'),v:25,c:b=>b.flats.length*700,mal:T('El edificio se deteriora más rápido y llegan inspecciones.',"The building wears faster and inspections start coming.")},
+  fachada:{n:T('Rehabilitar la fachada','Restore the facade'),v:25,c:b=>Math.round(b.flats.length*700*(b.prob&&b.prob.k==='protegido'?1.5:1)),mal:T('El edificio se deteriora más rápido y llegan inspecciones.',"The building wears faster and inspections start coming.")},
   ascensor:{n:T('Modernizar el ascensor','Modernise the lift'),v:25,c:b=>4000+b.floors*800,si:b=>b.amen.ascensor,mal:T('Más averías del ascensor.',"More lift breakdowns.")},
   electrica:{n:T('Renovar la instalación eléctrica','Rewire the building'),v:35,c:b=>b.flats.length*700,mal:T('Apagones de vez en cuando.',"Power cuts now and then.")},
   tuberias:{n:T('Cambiar bajantes y tuberías','Replace drains and pipes'),v:45,c:b=>b.flats.length*800,mal:T('Más fugas de agua.',"More water leaks.")}
@@ -320,6 +320,7 @@ function renovar(b,k){b.el[k]=YN();enObras(b,k);if(k==='fachada')b.cond=clamp(b.
 function aplicarK(b,k){if(EL[k])renovar(b,k);else if(k==='rehab'){enObras(b,'rehab');b.cond=clamp(b.cond+35,0,100);mood(b.flats,4);if(b.el)b.el.fachada=YN()}else if(AM[k]){enObras(b,k);b.amen[k]=true;mood(b.flats,4);if(k==='ascensor'&&b.el)b.el.ascensor=YN()}}
 /* obra común: en un edificio entero la pagas tú; en una comunidad pagas tu parte y, si no tienes mayoría, vota la junta */
 function obraComun(b,k,coste,hacer){
+  if(b.prob&&b.prob.k==='litigio'&&!b.prob.ok){toast(T('No puedes hacer obras hasta que haya sentencia en la herencia','No works until there is a ruling on the inheritance'));return false}
   if(!esCom(b)){if(st.money<coste){toast(T('No hay dinero suficiente','Not enough money'));return false}st.money-=coste;hacer();return true}
   const mia=Math.round(coste*sh(b));if(((b.veto||{})[k]||-1)>st.m){toast(T('La junta lo rechazó hace poco','The owners\' meeting turned it down recently'));return false}
   if(st.money<mia){toast(T('No hay dinero suficiente para tu parte','Not enough money for your share'));return false}
@@ -349,9 +350,9 @@ function mood(fs,n){fs.forEach(f=>{if(f&&f.t)f.t.happy=clamp(f.t.happy+n,0,100)}
 function wpick(w){let s=0;for(const k in w)s+=w[k];let r=R()*s;for(const k in w){r-=w[k];if(r<=0)return k}return Object.keys(w)[0]}
 
 function market(b,f){const Bq=BARRIOS[b.barrio];let r=560*(st.mk||1)*Bq.mul*CIU(b.city).p*(.55+f.cond/220)*(.78+b.cond/450);const a=b.amen;
-  if(a.ascensor)r*=f.floor>=2?1.08:1.02;if(a.azotea)r*=1.04;if(a.lavanderia)r*=1.02;if(a.portero)r*=1.05;if(a.fibra)r*=1.02;if(a.bicis)r*=1.01;if(f.insul)r*=1.03;upsOf(b,f).forEach(u=>r*=u.r);if(needCert())r*=LETM[letra(b)];if(b.tur)r*=1.35;return Math.round(r/5)*5}
+  if(a.ascensor)r*=f.floor>=2?1.08:1.02;if(a.azotea)r*=1.04;if(a.lavanderia)r*=1.02;if(a.portero)r*=1.05;if(a.fibra)r*=1.02;if(a.bicis)r*=1.01;if(f.insul)r*=1.03;upsOf(b,f).forEach(u=>r*=u.r);if(needCert())r*=LETM[letra(b)];if(b.tur)r*=1.35;if(b.prob&&b.prob.k==='protegido')r*=1.08;return Math.round(r/5)*5}
 function val(n,barrio,cond,am,city){return (st.mk||1)**1.5*n*30000*BARRIOS[barrio].price*CIU(city).p*(.5+cond/200)*(1+am*.04)}
-const value=b=>val(b.flats.length,b.barrio,b.cond,Object.keys(b.amen).filter(k=>b.amen[k]).reduce((s,k)=>s+(AM[k].v||1),0),b.city)+invest(b)*.7+(b.work?b.work.cost*.8:0);
+const value=b=>probV(b)*(val(b.flats.length,b.barrio,b.cond,Object.keys(b.amen).filter(k=>b.amen[k]).reduce((s,k)=>s+(AM[k].v||1),0),b.city)+invest(b)*.7+(b.work?b.work.cost*.8:0));
 function upkeep(b){return Math.round(upkeep0(b)*DF().cost)}
 function upkeep0(b){const n=b.flats.length;let c=n*45+b.floors*30+n*25;for(const k in b.amen)if(b.amen[k])c+=AM[k].m;if(b.amen.solar)c-=n*22;if(b.amen.lavanderia)c-=b.flats.filter(f=>f.t).length*14;for(const fl in b.pl||{})if(b.pl[fl].ventanas)c-=b.doors*12;return Math.round(c)}
 
@@ -382,12 +383,34 @@ function genApps(b){const n=2+Math.floor(st.rep/34)+(R()<.5?1:0);return Array.fr
 function makeB(o){const id='b'+Math.floor(R()*1e9).toString(36);const b={id,name:o.name,barrio:o.barrio,city:o.city||'vigo',built:o.built||YN()-40,wall:o.wall,fc:o.fc,floors:o.floors,doors:o.doors,cond:o.cond,amen:{},flats:[],apps:[],rel:[],pl:{},base:o.floors,work:null};initEl(b,false);
   for(let fl=1;fl<=o.floors;fl++)for(let d=0;d<o.doors;d++)b.flats.push({id:id+'-'+fl+d,floor:fl,door:d,cond:Math.round(clamp(o.cond+(R()-.5)*30,15,95)),insul:false,up:{},t:null});
   b.flats.forEach(f=>{if(R()<o.occ){const t=person(b);t.seen=[...t.tr];t.rent=Math.round(market(b,f)*t.k/5)*5;t.months=3+Math.floor(R()*40);f.t=t;fianza(f);t.end=t.ant?1e9:st.m+1+Math.floor(R()*40)}});
+  if(o.prob){b.prob={k:o.prob};if(o.prob==='okupa'){const f=pick(b.flats);f.t=null;f.okupa=true}if(o.prob==='litigio')b.prob.m=st.m+12+Math.floor(R()*18)}
   b.apps=genApps(b);return b}
 const estilo=c=>({wall:CIU(c).w,fc:pick(CIU(c).fc)});
 function genMarket(){const pisos=[];st.buildings.forEach(b=>{if(!esCom(b)||R()>.35)return;const f=pick(b.flats.filter(x=>x.ow));if(f)pisos.push({piso:1,bid:b.id,fid:f.id,name:b.name,city:b.city,barrio:b.barrio,price:pisoPrice(b,f)})});
-  const nuevos=[0,1].map(()=>{const o=genEdif();const b=makeB(o),f=elegirF(b);o.piso=1;o.price=pisoPrice(b,f);o.fl=lbl(f);o.vacio=!f.t;o.seed=b;return o});
+  const nuevos=[0,1].map(()=>{const o=genEdif();delete o.prob;const b=makeB(o),f=elegirF(b);o.piso=1;o.price=pisoPrice(b,f);o.fl=lbl(f);o.vacio=!f.t;o.seed=b;return o});
   return [...pisos.slice(0,2),...nuevos,...genEdifs(2)]}
-const genEdifs=n=>Array.from({length:n},genEdif);
+const genEdifs=n=>Array.from({length:n},()=>conProb(genEdif()));
+/* edificios con problemas: más baratos, con algo que resolver */
+const PROB={
+  ruina:{y:1970,ok:o=>YN()-o.built>=40,k:.75,n:T('En ruina','Derelict'),d:T('La estructura está muy dañada: no puedes alquilar ningún piso hasta consolidarla.','The structure is badly damaged: no flat can be let until it is shored up.')},
+  okupa:{y:1985,ok:()=>true,k:.75,n:T('Piso ocupado','Squatted flat'),d:T('Hay gente viviendo en un piso sin contrato. Puedes ir a juicio o pagarles para que se vayan.','People are living in one flat without a contract. You can go to court or pay them to leave.')},
+  litigio:{y:1970,ok:()=>true,k:.7,n:T('Herencia en litigio','Disputed inheritance'),d:T('Unos herederos te lo venden y otros pleitean. No puedes hacer obras comunes hasta que haya sentencia.','Some heirs sell it to you and others are suing. You cannot do any building works until there is a ruling.')},
+  protegido:{y:1970,ok:o=>o.built<1930,k:.95,n:T('Edificio protegido','Listed building'),d:T('Fachada catalogada: rehabilitarla cuesta un 50 % más, pero el alquiler es un 8 % más alto.','Listed façade: restoring it costs 50 % more, but rent is 8 % higher.')},
+  aluminosis:{y:1990,ok:o=>o.built>=1950&&o.built<=1971,k:.6,n:T('Aluminosis','Aluminosis'),d:T('El hormigón de las vigas se degrada. Hay que reforzarlas; mientras, puede caer algún trozo de techo.','The concrete in the beams is decaying. They need reinforcing; until then, bits of ceiling may fall.')}};
+function conProb(o){if(R()>.3)return o;const ks=Object.keys(PROB).filter(k=>YN()>=PROB[k].y&&PROB[k].ok(o));if(!ks.length)return o;const k=pick(ks);o.prob=k;o.price=Math.round(o.price*PROB[k].k/1000)*1000;if(k==='ruina'){o.cond=Math.min(o.cond,15);o.occ=0}return o}
+const probV=b=>b.prob&&!b.prob.ok?PROB[b.prob.k].k:1;
+const probFix=b=>Math.round(value(b)/probV(b)*(b.prob.k==='ruina'?.3:.22)/100)*100;
+function pProb(b){const p=b.prob;if(!p||p.ok&&p.k!=='protegido')return'';const P=PROB[p.k];let h='',a='';
+  if(p.k==='ruina'){h=p.obra?T(`Obras de consolidación: terminan en ${p.obra-st.m} meses.`,`Shoring-up works: they end in ${p.obra-st.m} months.`):'';if(!p.obra){const c=probFix(b);a=btn('prob',T('Consolidar la estructura','Shore up the structure'),T(`−${eur(c)} · 6 meses`,`−${eur(c)} · 6 months`),c,'data-o="fix"','pri')}}
+  if(p.k==='okupa'){const f=b.flats.find(x=>x.okupa);h=p.juicio?T(`Juicio en marcha: sentencia en unos ${Math.max(1,p.juicio-st.m)} meses.`,`Court case under way: ruling in about ${Math.max(1,p.juicio-st.m)} months.`):T(`El ${f?lbl(f):''} está ocupado y molesta a los vecinos.`,`${f?lbl(f):''} is squatted and bothers the neighbours.`);if(!p.juicio)a=btn('prob',T('Ir a juicio','Go to court'),T(`−${eur(1500)} de abogado · 8–20 meses`,`−${eur(1500)} in legal fees · 8–20 months`),1500,'data-o="juicio"');a+=btn('prob',T('Pagarles para que se vayan','Pay them to leave'),'−'+eur(4000),4000,'data-o="pagar"')}
+  if(p.k==='litigio'){h=T(`Sentencia prevista en ${Math.max(1,p.m-st.m)} meses.`,`Ruling expected in ${Math.max(1,p.m-st.m)} months.`);const c=Math.round(value(b)/probV(b)*.12/100)*100;a=btn('prob',T('Llegar a un acuerdo con los herederos','Settle with the heirs'),'−'+eur(c),c,'data-o="acuerdo"')}
+  if(p.k==='aluminosis'){h=p.obra?T(`Refuerzo de vigas: termina en ${p.obra-st.m} meses.`,`Beam reinforcement: ends in ${p.obra-st.m} months.`):'';if(!p.obra){const c=probFix(b);a=btn('prob',T('Reforzar las vigas','Reinforce the beams'),T(`−${eur(c)} · 4 meses`,`−${eur(c)} · 4 months`),c,'data-o="fix"','pri')}}
+  return `<div class="card"><b>⚠ ${P.n}</b><p class="mut" style="margin:4px 0">${P.d}${h?' '+h:''}</p>${a?`<div class="acts">${a}</div>`:''}</div>`}
+function problemas(lines){let x=0;st.buildings.forEach(b=>{const p=b.prob;if(!p||p.ok)return;
+  if(p.obra&&st.m>=p.obra){p.ok=1;p.obra=0;if(p.k==='ruina')b.cond=Math.max(b.cond,60);lines.push(p.k==='ruina'?T(`${b.name} ya está consolidado: puedes alquilar sus pisos.`,`${b.name} has been shored up: you can let its flats.`):T(`Vigas reforzadas en ${b.name}: se acabó la aluminosis.`,`Beams reinforced at ${b.name}: no more aluminosis.`))}
+  if(p.k==='okupa'){const f=b.flats.find(y=>y.okupa);if(!f){p.ok=1;return}if(p.juicio&&st.m>=p.juicio){f.okupa=false;p.ok=1;lines.push(T(`Sentencia: desalojan el ${lbl(f)} de ${b.name}. Ya puedes alquilarlo.`,`Ruling: ${lbl(f)} at ${b.name} is cleared. You can let it now.`))}}
+  if(p.k==='litigio'&&st.m>=p.m){p.ok=1;if(R()<.75)lines.push(T(`Sentencia a tu favor en la herencia de ${b.name}: ya puedes hacer obras.`,`The inheritance case over ${b.name} goes your way: you can do works now.`));else{const c=Math.round(value(b)*.1/100)*100;x+=c;lines.push(T(`Sentencia en contra en la herencia de ${b.name}: indemnizas a los herederos con ${eur(c)}. Ya puedes hacer obras.`,`The inheritance case over ${b.name} goes against you: you pay the heirs ${eur(c)}. You can do works now.`))}}
+  if(p.k==='aluminosis'&&!p.obra&&R()<.03){x+=Math.round(value(b)*.005/10)*10;mood(b.flats,-10);repAdd(-1,'aluminosis');lines.push(T(`Se desprende un trozo de techo en ${b.name}. Nadie se hace daño, pero los vecinos se asustan.`,`A piece of ceiling falls at ${b.name}. Nobody is hurt, but the tenants get a fright.`))}});return x}
 function genEdif(){return(()=>{const city=pick(Object.keys(CIUDADES)),barrio=pick(Object.keys(BARRIOS).filter(k=>k!=='puerto'||CIU(city).mar));const o={name:pick(CIU(city).calles)+', '+(2+Math.floor(R()*60)),barrio,city,built:Math.max(1860,YN()-3-Math.floor(R()*90)),...estilo(city),floors:3+Math.floor(R()*4),doors:2+Math.floor(R()*2),cond:25+Math.floor(R()*60),occ:+(.2+R()*.6).toFixed(2)};o.price=Math.round(val(o.floors*o.doors,barrio,o.cond,0,city)/1000)*1000;return o})()}
 const RATE=.035,TERM=240;
 const cuota=(p,r,n)=>n<=0?p:Math.round(p*(r/12)/(1-(1+r/12)**-n)*100)/100;
@@ -727,6 +750,7 @@ function sim(){
       nb.forEach(x=>{if(has(x.t,'amable'))d+=1.5;if(has(x.t,'conflictivo')){d-=2;if(!why.includes(T('mal ambiente','bad atmosphere')))why.push(T('mal ambiente','bad atmosphere'))}});
       (b.rel||[]).forEach(r=>{if(r.a!==t.id&&r.b!==t.id)return;const o=findT(b,r.a===t.id?r.b:r.a);if(!o)return;if(r.k==='amigos')d+=2;else{d-=3;why.push(T('bronca con ','feud with ')+first(o.t))}});
       if(due.escalera){d-=.8;why.push(T('escalera descuidada','shabby stairwell'))}
+      if(b.flats.some(x=>x.okupa)){d-=.5;why.push(T('piso ocupado','squatted flat'))}
       if(b.tur){d-=.8;why.push(T('pisos turísticos','holiday lets'))}
       if(b.sinTele){d-=1.5;why.push(T('sin tele','no TV'))}
       if(obrasB.length&&!b.work){d-=.8;if(!why.includes(T('obras','building works')))why.push(T('obras','building works'))}
@@ -778,7 +802,7 @@ function sim(){
   else{tax=Math.max(0,tax);st.tp=(st.tp||0)+tax}
   exp+=tax;
   ciclo(lines);
-  exp+=leyes(lines);capitulos(lines);
+  exp+=leyes(lines);exp+=problemas(lines);capitulos(lines);
   if(st.m%12===11&&st.y0<2027){const y=YN()+1;if(y===2002&&st.money+inc-exp>=0)st.euroOk=1;if(y===2002)lines.push(T('Llega el euro: 1 € son 166,386 pesetas. Desde enero todo se paga en euros.','The euro arrives: €1 is 166.386 pesetas. From January everything is paid in euros.'));
     ({1985:T('Decreto Boyer: los contratos nuevos ya no tienen prórroga forzosa y se pacta la duración. Los de renta antigua siguen igual.','Boyer Decree: new tenancies no longer have a compulsory extension and the length is agreed. Old controlled-rent tenancies stay as they are.'),1995:T('Nueva Ley de Arrendamientos Urbanos: los contratos nuevos duran 5 años.','New Urban Tenancies Act: new tenancies last 5 years.'),2013:T('Reforma del alquiler: los contratos nuevos duran 3 años.','Rental reform: new tenancies last 3 years.'),2019:T('Reforma del alquiler: los contratos nuevos vuelven a durar 5 años.','Rental reform: new tenancies go back to lasting 5 years.')}[y]&&lines.push({1985:T('Decreto Boyer: los contratos nuevos ya no tienen prórroga forzosa y se pacta la duración. Los de renta antigua siguen igual.','Boyer Decree: new tenancies no longer have a compulsory extension and the length is agreed. Old controlled-rent tenancies stay as they are.'),1995:T('Nueva Ley de Arrendamientos Urbanos: los contratos nuevos duran 5 años.','New Urban Tenancies Act: new tenancies last 5 years.'),2013:T('Reforma del alquiler: los contratos nuevos duran 3 años.','Rental reform: new tenancies last 3 years.'),2019:T('Reforma del alquiler: los contratos nuevos vuelven a durar 5 años.','Rental reform: new tenancies go back to lasting 5 years.')}[y]));
     [...Object.values(AM),...Object.values(FM),...Object.values(PM)].filter(o=>o.y===y).forEach(o=>lines.push(T(`Novedad de ${y}: ya se puede instalar ${o.n.toLowerCase()}`,`New in ${y}: you can now install ${o.n.toLowerCase()}`)))}
@@ -901,7 +925,8 @@ function facade(b){
       if(noiseOf(t)>=2)g+=`<g class="note">${pix(['.XX','.X.','XX.','XX.'],wx-22,wy+20,3,{X:'var(--acc)'})}${pix(['XXX','X.X','X.X','XXX'].map(r=>r),wx+ww+10,wy+10,2,{X:'var(--acc)'})}</g>`;
     }else{
       g+=rc(wx,wy+4,ww,wh-8,'#94b0c2');for(let y=wy+6;y<wy+wh-4;y+=6)g+=rc(wx,y,ww,2,'#6a8298');
-      if(!f.ow&&!(f.obra>0))g+=rc(wx+8,wy+30,ww-16,22,INK)+rc(wx+10,wy+32,ww-20,18,'#d93a14')+`<text x="${wx+ww/2}" y="${wy+46}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#fff">${T('SE ALQUILA','TO LET')}</text>`}
+      if(f.okupa)g+=rc(wx+8,wy+30,ww-16,22,INK)+rc(wx+10,wy+32,ww-20,18,'#566c86')+`<text x="${wx+ww/2}" y="${wy+46}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#fff">${T('OCUPADO','SQUATTED')}</text>`;
+      else if(!f.ow&&!(f.obra>0))g+=rc(wx+8,wy+30,ww-16,22,INK)+rc(wx+10,wy+32,ww-20,18,'#d93a14')+`<text x="${wx+ww/2}" y="${wy+46}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#fff">${T('SE ALQUILA','TO LET')}</text>`}
     // alféizar
     g+=rc(wx-10,wy+wh,ww+20,6,PD)+rc(wx-10,wy+wh+6,ww+20,2,PD3);
     if(t&&(has(t,'manitas')||has(t,'amable'))&&!up.balcon)g+=rc(wx+4,wy+wh-10,14,10,'#b5651d')+disc(wx+11,wy+wh-16,8,'#257a4a')+disc(wx+9,wy+wh-18,5,'#38b764')+rc(wx+6,wy+wh-24,4,4,'#e04060');
@@ -1044,6 +1069,7 @@ function pEdif(b){
   <div class="row"><span>${com?T('Cuota de comunidad','Service charge'):T('Gastos al mes','Costs per month')}</span><b class="neg">${eur(up)}</b></div>
   ${loan?`<div class="row"><span>${T('Cuota de la hipoteca','Mortgage payment')}</span><b class="neg">${eur(loan.c)}</b></div>`:''}
   <div class="row"><span>${com?T('Valor de tus pisos','Value of your flats'):T('Valor de venta','Sale value')}</span><b>${eur(value(b)*sh(b))}</b></div>
+  ${pProb(b)}
   ${pLeyes(b)}
   ${pMant(b)}
   ${pAdm()}
@@ -1086,7 +1112,7 @@ function cardPiso(o,i){const b=o.bid?getB(o.bid):null,ent=Math.round(o.price*.3)
 function pComprar(){
   return `${T(`<h2>Comprar pisos y edificios</h2><p class="mut">Nuevas ofertas cada 3 meses. Con hipoteca pagas el 30 % de entrada y el resto al ${pct(tipo())} a 20 años. Un piso suelto te hace miembro de la comunidad de propietarios: compra más pisos del mismo edificio para tener mayoría o quedártelo entero.</p>`,`<h2>Buy flats and buildings</h2><p class="mut">New offers every 3 months. With a mortgage you pay 30 % down and the rest at ${pct(tipo())} over 20 years. A single flat makes you a member of the owners' association: buy more flats in the same building to get a majority or own it outright.</p>`)}`+st.market.map((o,i)=>{if(o.piso)return cardPiso(o,i);const ent=Math.round(o.price*.3),cu=cuota(o.price-ent,tipo(),TERM);
     return `<div class="card"><b>${esc(o.name)}</b><p class="mut" style="margin:2px 0 6px">${sitio(o)} · ${T(`${o.floors} plantas × ${o.doors} puertas · de ${o.built} · ${Math.round(o.occ*100)} % ocupado aprox.`,`${o.floors} floors × ${o.doors} doors · from ${o.built} · approx. ${Math.round(o.occ*100)} % occupied`)}</p>
-    <div class="row"><span>${T('Estado','Condition')}</span><b>${o.cond} %</b></div>${bar(o.cond,'var(--ink)')}<div class="row"><span>${T('Precio','Price')}</span><b>${eur(o.price)}</b></div>
+    ${o.prob?`<p style="margin:0 0 6px"><b>⚠ ${PROB[o.prob].n}.</b> <span class="mut">${PROB[o.prob].d}</span></p>`:''}<div class="row"><span>${T('Estado','Condition')}</span><b>${o.cond} %</b></div>${bar(o.cond,'var(--ink)')}<div class="row"><span>${T('Precio','Price')}${o.prob?T(' (rebajado)',' (reduced)'):''}</span><b>${eur(o.price)}</b></div>
     <div class="acts">${btn('buy',T('Al contado','Pay cash'),'−'+eur(o.price),o.price,`data-i="${i}" data-m="cash"`,'pri')}${btn('buy',T('Con hipoteca','With a mortgage'),T(`−${eur(ent)} y ${eur(cu)}/mes`,`−${eur(ent)} and ${eur(cu)}/month`),ent,`data-i="${i}" data-m="loan"`)}</div></div>`}).join('')}
 
 function render(){
@@ -1166,7 +1192,7 @@ function act(a,d){
     case 'down':t.rent=Math.round(t.rent*.95/5)*5;mood([f],6);break;
     case 'out':if(pay(t.rent*2)){const z=salida(f);st.money+=z.x;toast(t.name+T(' deja el piso. ',' moves out. ')+z.txt);repAdd(-3,T('contrato rescindido','lease terminated'))}break;
     case 'reform':if(pay(2800)){f.cond=100;f.obra=1}break;
-    case 'rent':{const p=b.apps[+d.i];if(p&&f&&!f.t&&mio(f)&&!certOk(b)){toast(T('Sin certificado energético no puedes alquilar a nuevos inquilinos','Without an energy certificate you cannot let to new tenants'));break}if(p&&f&&!f.t&&mio(f)){p.rent=Math.round(market(b,f)*p.k/5)*5;p.happy=clamp(p.happy+(f.cond-55)/5,20,90);f.t=p;fianza(f);p.end=p.ant?1e9:st.m+12*(p.years||3);b.apps.splice(+d.i,1);st.ui.f=f.id;st.ui.tab='piso';toast(p.name+T(' entra a vivir en el ',' moves into ')+lbl(f))}break}
+    case 'rent':{const p=b.apps[+d.i];if(f&&f.okupa){toast(T('El piso está ocupado','The flat is squatted'));break}if(b.prob&&b.prob.k==='ruina'&&!b.prob.ok){toast(T('Hasta consolidar el edificio no puedes alquilar','You cannot let flats until the building is shored up'));break}if(p&&f&&!f.t&&mio(f)&&!certOk(b)){toast(T('Sin certificado energético no puedes alquilar a nuevos inquilinos','Without an energy certificate you cannot let to new tenants'));break}if(p&&f&&!f.t&&mio(f)){p.rent=Math.round(market(b,f)*p.k/5)*5;p.happy=clamp(p.happy+(f.cond-55)/5,20,90);f.t=p;fianza(f);p.end=p.ant?1e9:st.m+12*(p.years||3);b.apps.splice(+d.i,1);st.ui.f=f.id;st.ui.tab='piso';toast(p.name+T(' entra a vivir en el ',' moves into ')+lbl(f))}break}
     case 'mv':st.ui.mv=st.ui.mv===d.f?null:d.f;break;
     case 'mudar':{const g=F(b,d.g);if(t&&g&&g!==f&&pay(MUD)){const n=first(t),o=g.t&&first(g.t);mudar(b,f,g);st.ui.mv=null;st.ui.f=g.id;toast(o?T(`${n} y ${o} se cambian el piso`,`${n} and ${o} swap flats`):T(`${n} se muda al ${lbl(g)}`,`${n} moves to ${lbl(g)}`))}break}
     case 'fup':{const u=FM[d.k];if(f&&hay(u)&&!(f.up||{})[d.k]&&pay(u.c)){f.obra=1;(f.up=f.up||{})[d.k]=true;mood([f],6);toast(T(`${u.n} en el ${lbl(f)}`,`${u.n} in ${lbl(f)}`))}break}
@@ -1184,6 +1210,12 @@ function act(a,d){
     case 'rehip':{const x=+d.x;if(!(x>0)||x>rehipMax(b))break;const fee=Math.round(x*.01),r=tipo(),l=st.loans.find(y=>y.b===b.id);
       if(l){l.r=(l.r*l.p+r*x)/(l.p+x);l.p+=x;l.p0+=x;l.n=TERM;l.c=cuota(l.p,l.r,TERM)}else st.loans.push(newLoan(b.id,x));
       st.money+=x-fee;toast(T(`El banco te presta ${eur(x)} sobre ${b.name} (comisión ${eur(fee)})`,`The bank lends you ${eur(x)} against ${b.name} (fee ${eur(fee)})`));break}
+    case 'prob':{const p=b.prob;if(!p)break;const o=d.o;
+      if(o==='fix'&&!p.obra){const c=probFix(b);if(pay(c)){p.obra=st.m+(p.k==='ruina'?6:4);enObras(b,'rehab');b.obras.rehab=p.k==='ruina'?6:4;toast(T('Empiezan las obras','Works begin'))}}
+      if(o==='juicio'&&!p.juicio&&pay(1500)){p.juicio=st.m+8+Math.floor(R()*13);toast(T('Presentas la demanda','You file the lawsuit'))}
+      if(o==='pagar'&&pay(4000)){const f=b.flats.find(x=>x.okupa);if(f)f.okupa=false;p.ok=1;toast(T('Se van en unos días. Ya puedes alquilar el piso','They leave within days. You can let the flat now'))}
+      if(o==='acuerdo'){const c=Math.round(value(b)/probV(b)*.12/100)*100;if(pay(c)){p.ok=1;toast(T('Acuerdo firmado: ya puedes hacer obras','Settlement signed: you can do works now'))}}
+      break}
     case 'renov':if(b.el&&EL[d.k])obraComun(b,d.k,EL[d.k].c(b),()=>{renovar(b,d.k);if(!esCom(b))toast(T('Hecho: ','Done: ')+EL[d.k].n.toLowerCase())});break;
     case 'renovtodo':{const ks=Object.keys(EL).filter(k=>elDue(b,k)),c=ks.reduce((s,k)=>s+EL[k].c(b),0);if(!ks.length||!b.el||esCom(b)||!pay(c))break;ks.forEach(k=>renovar(b,k));toast(T(`Hecho: ${ks.length} trabajos de mantenimiento en ${b.name}`,`Done: ${ks.length} maintenance jobs at ${b.name}`));break}
     case 'oferta':{if(!f||!f.ow||f.ow.no>st.m)break;const pr=Math.round(pisoPrice(b,f)*1.15/1000)*1000;const c=CAR[f.ow.car]||CAR.normal,acepta=R()<clamp(.4+(f.ow.car==='inversor'?.15:f.ow.car==='mayor'?-.1:f.ow.car==='contra'?-.2:0)+(f.ow.vive?-.1:0),.1,.8);
@@ -1213,6 +1245,7 @@ function act(a,d){
 }
 /* novedades: añadir una entrada nueva arriba en cada versión que se suba */
 const NOV=[
+  {n:21,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Edificios con problemas',"Buildings with problems"),l:T(['En el mercado salen a veces edificios más baratos con algo que resolver.','En ruina: no puedes alquilar hasta consolidar la estructura (6 meses de obra).','Piso ocupado: juicio de 8 a 20 meses o pagar para que se vayan. Desde 1985.','Herencia en litigio: no puedes hacer obras hasta la sentencia, o llegas a un acuerdo con los herederos.','Edificio protegido: la fachada cuesta un 50 % más de rehabilitar, pero el alquiler es un 8 % más alto.','Aluminosis: edificios de 1950 a 1971, desde 1990. Refuerza las vigas antes de que caiga algún trozo de techo.'],['Cheaper buildings with something to sort out now and then come up for sale.','Derelict: you cannot let flats until the structure is shored up (6 months of works).','Squatted flat: a court case of 8 to 20 months, or pay them to leave. From 1985.','Disputed inheritance: no works until the ruling, or settle with the heirs.','Listed building: the façade costs 50 % more to restore, but rent is 8 % higher.','Aluminosis: buildings from 1950 to 1971, from 1990. Reinforce the beams before a piece of ceiling falls.'])},
   {n:20,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('El tiempo corre solo',"Time runs by itself"),l:T(['Los días del mes pasan solos: pulsa ▶ y elige velocidad ×1, ×2 o ×4. ⏸ para parar.','A fin de mes se cobra y se paga como siempre, y el reloj se para solo si llega algo importante.','Un día y una noche a lo largo del mes: amanece, luce el sol, atardece y llega la noche con las ventanas encendidas.','«Fin de mes →» salta al final del mes. Si prefieres jugar como antes, pulsa «Por turnos». Las partidas empezadas antes siguen por turnos; pulsa «Reloj» para probarlo.'],['The days of the month pass by themselves: press ▶ and pick ×1, ×2 or ×4. ⏸ to stop.','At the end of the month rent comes in and bills go out as always, and the clock stops by itself when something important happens.','One day and night across the month: dawn, daylight, dusk and night with the windows lit.','"End of month →" jumps to the end of the month. If you prefer to play as before, press "Turn-based". Games started earlier stay turn-based; press "Clock" to try it.'])},
   {n:19,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Decisiones grandes',"Big decisions"),l:T(['Cuando ya tienes bastantes pisos, llegan menos avisos pequeños y, de vez en cuando, una decisión grande.','Una promotora, una inmobiliaria o un fondo (según la época) quiere comprarte un edificio con los inquilinos dentro.','Los inquilinos se organizan para comprarte sus pisos.','El ayuntamiento expropia un edificio; puedes aceptar o recurrir.','Desde 2014, pisos turísticos en Barcelona, Madrid, Sevilla, Málaga y Las Palmas: más alquiler, pero peor ambiente y reputación.','Desde 2014, ayudas a la rehabilitación (con fondos europeos desde 2021) para fachada y doble cristal.'],['Once you own a fair number of flats, fewer small notices arrive and, now and then, a big decision.','A developer, an estate company or a fund (depending on the era) wants to buy one of your buildings, tenants included.','The tenants get together to buy their flats from you.','The council compulsorily purchases a building; you can accept or appeal.','From 2014, holiday lets in Barcelona, Madrid, Seville, Málaga and Las Palmas: more rent, but a worse atmosphere and reputation.','From 2014, renovation grants (EU recovery funds from 2021) for the façade and double glazing.'])},
   {n:18,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Póliza de crédito y rehipoteca',"Credit line and remortgaging"),l:T(['En la pestaña Edificio hay un apartado Banco.','Póliza de crédito: hasta el 15 % de lo que valen tus pisos, para cubrir gastos y obras. Solo pagas intereses por lo que usas, y si la caja baja de cero el banco tira de ella solo antes de decir basta.','Rehipotecar: pide dinero con un edificio o tus pisos como garantía, hasta el 70 % de lo que valen menos lo que ya debes, a 20 años y con un 1 % de comisión.'],['The Building tab now has a Bank section.','Credit line: up to 15 % of what your flats are worth, to cover costs and works. You only pay interest on what you use, and if your cash drops below zero the bank draws on it before calling it a day.','Remortgage: borrow against a building or your flats, up to 70 % of their value minus what you already owe, over 20 years with a 1 % fee.'])},
