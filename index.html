@@ -342,6 +342,36 @@ EV.story={w:0,
   def:(e,b)=>{const s=S(e);if(!s||!b)return 0;const d=stepOf(s).def;return typeof d==='function'?d(sctx(b,s)):d},
   ok:(e,b)=>{const s=S(e);return!!(s&&findT(b,s.tid)&&(!s.oid||findT(b,s.oid)))},
   apply(e,b,i){const s=S(e),r=stepOf(s).go(sctx(b,s),i);if(r){s.step=r.next;s.at=st.m+r.wait}else st.stories=st.stories.filter(x=>x!==s)}};
+/* pistas: qué puede pasar con cada opción, sin números. En las historias, una lista por paso */
+const NADA='Sin consecuencias';
+const PISTA={
+  fuga:['Se arregla y ambos lo agradecen','Se estropean los dos pisos y se enfadan'],
+  ascensor:['Nadie llega a molestarse','Molesta a partir de la 2ª planta, más a jubilados'],
+  junta:['Mejora el edificio y anima a todos','Molesta un poco a todos'],
+  fiesta:['Anima a todos y ganas reputación',NADA],
+  inspec:['El edificio mejora mucho','Es probable que acabe en multa'],
+  plaga:['Problema resuelto','Baja el ánimo y empeora el edificio'],
+  rodaje:['Ingreso extra, pero molesta un poco a todos',NADA],
+  paquetes:['Todos lo agradecen','Baja el ánimo de todos'],
+  grupo:['Anima un poco a todos'],
+  queja:['Puede calmarlo unos meses o salir mal','Le llegará mucho menos ruido, para siempre','Enfada a quien se queja y pierdes reputación'],
+  deuda:['Irá pagando poco a poco; no le hace gracia','El piso queda libre, pero pierdes reputación','Pierdes ese dinero; gana mucho ánimo y tú reputación','La deuda puede seguir creciendo']
+};
+const PISTA_H={
+  examenes:[['Más opciones de aprobar; molesta un poco alrededor','Aprobará o no por su cuenta'],c=>c.s.d.pass?['Pagará más y se queda a gusto','Se alegra aún más']:['Le anima, pero cobras menos','Se desanima']],
+  bebe:[['Le hace mucha ilusión','Se alegra un poco'],c=>c.f.insul?['Buen detalle: evita las quejas','Molesta un poco a los de alrededor']:['El llanto se oirá mucho menos','Molesta un poco a los de alrededor']],
+  concierto:[['Le hace mucha ilusión y ganas reputación',NADA],['Menos ruido y se queda a gusto','Se acaba el ruido, pero se enfada mucho','Molesta a los de alrededor']],
+  escaleras:[c=>lowFree(c)?['Suele alegrarle y evita una caída','Puede acabar en un susto']:['Lo agradece, pero el problema sigue','Puede acabar en un susto'],c=>c.b.amen.ascensor?['Está feliz con el ascensor']:['Suaviza el disgusto','Le duele y pierdes reputación']],
+  ascenso:[['Se queda, y el piso como nuevo','Se queda, pero cobras menos','Se marcha; ganas algo de reputación']],
+  cachorros:[['Le alegra; molesta un poco alrededor','Se enfada bastante'],c=>c.o?['Nace una amistad… y otro perro en casa','Desilusiona a '+c.on]:[NADA]],
+  pareja:[['Pagará más y le parece bien','Le alegra mucho','Se enfada mucho'],['Le alivia y ganas reputación','Lo pasa peor']],
+  retraso:[['Lo agradece; quizá al final no pague','Le molesta']],
+  pintar:[['Le alegra y mejora un poco el piso','Le molesta un poco']],
+  barandilla:[['Mejora la escalera, pero cobras menos cada mes',NADA]],
+  pelea:[['Suele funcionar, aunque no siempre','Funciona más o menos la mitad de las veces','Seguirán enfadados unos meses']],
+  amistad:[['Se animarán mutuamente']]
+};
+function pistas(e,b){if(e.type!=='story')return PISTA[e.type]||[];const s=S(e),h=PISTA_H[s.k][s.step];return typeof h==='function'?h(sctx(b,s)):h}
 const defOf=e=>{const d=EV[e.type];return typeof d.def==='function'?d.def(e,getB(e.bid)):d.def};
 const busy=t=>st.stories.some(s=>s.tid===t.id||s.oid===t.id);
 function fire(b,s,lines){const sp=stepOf(s);if(sp.pre)sp.pre(sctx(b,s));const c=sctx(b,s);addEv('story',b,{sid:s.id});lines.push(`${ST[s.k].t}: ${c.n}${c.o?' y '+c.on:''} (${b.name})`)}
@@ -604,7 +634,7 @@ function pAvisos(){
   const ev=st.inbox.filter(evOk);
   if(!ev.length)return `<h2>Avisos</h2><p>Todo tranquilo. Si no decides un aviso antes de pasar de mes, se aplica la opción más pasiva.</p>`;
   return `<h2>Avisos</h2><p class="mut">Si no decides, al pasar de mes se aplica la opción más pasiva.</p>`+ev.map(e=>{const b=getB(e.bid),d=EV[e.type],c=e.type==='story'?sctx(b,S(e)):null;
-    return `<div class="card ev">${c?`<div class="hd">${avatar(c.t,44)}${c.o?avatar(c.o.t,44):''}</div>`:''}<b>${typeof d.title==='function'?d.title(e,b):d.title}</b> · <span class="mut">${esc(b.name)}</span><p style="margin:6px 0">${esc(d.text(e,b))}</p><div class="acts">${d.opts(b,e).map((o,i)=>btn('ev',o[0],o[1]>0?'−'+eur(o[1]):o[1]<0?'+'+eur(-o[1]):'',o[1],`data-id="${e.id}" data-o="${i}"`,i==0?'pri':'')).join('')}</div></div>`}).join('')}
+    return `<div class="card ev">${c?`<div class="hd">${avatar(c.t,44)}${c.o?avatar(c.o.t,44):''}</div>`:''}<b>${typeof d.title==='function'?d.title(e,b):d.title}</b> · <span class="mut">${esc(b.name)}</span><p style="margin:6px 0">${esc(d.text(e,b))}</p><div class="acts">${d.opts(b,e).map((o,i)=>btn('ev',o[0],[o[1]>0?'−'+eur(o[1]):o[1]<0?'+'+eur(-o[1]):'',esc(pistas(e,b)[i]||'')].filter(Boolean).join(' · '),o[1],`data-id="${e.id}" data-o="${i}"`,i==0?'pri':'')).join('')}</div></div>`}).join('')}
 function pComprar(){
   return `<h2>Comprar edificio</h2><p class="mut">Nuevas ofertas cada 3 meses. Con hipoteca pagas el 30 % de entrada y el resto al 3,5 % a 20 años.</p>`+st.market.map((o,i)=>{const ent=Math.round(o.price*.3),cu=cuota(o.price-ent,RATE,TERM);
     return `<div class="card"><b>${esc(o.name)}</b><p class="mut" style="margin:2px 0 6px">${BARRIOS[o.barrio].n} · ${o.floors} plantas × ${o.doors} puertas · ${Math.round(o.occ*100)} % ocupado aprox.</p>
