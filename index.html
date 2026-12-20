@@ -655,12 +655,12 @@ function render(){
   document.getElementById('elegir').innerHTML='';
   const b=B(),w=wealth(),last=st.log[0];
   document.getElementById('stats').innerHTML=[[eur(st.money),'en caja'],[fecha(st.m),'mes en curso'],[Math.round(st.rep),'reputación'],[eur(w),'patrimonio neto'],debtOf()?[eur(debtOf()),'hipotecas']:null,last?[(last.inc-last.exp>=0?'+':'')+eur(last.inc-last.exp),'mes pasado']:null].filter(Boolean).map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
-  document.getElementById('btabs').innerHTML=st.buildings.map((x,i)=>`<button data-a="bld" data-i="${i}" aria-pressed="${i===st.ui.b&&st.ui.tab!=='comprar'}">${esc(x.name)}</button>`).join('')+`<button class="buy" data-a="tab" data-t="comprar" aria-pressed="${st.ui.tab==='comprar'}">+ Comprar edificio</button>`;
+  document.getElementById('btabs').innerHTML=st.buildings.map((x,i)=>`<button data-a="bld" data-i="${i}" aria-pressed="${i===st.ui.b&&!['comprar','nov'].includes(st.ui.tab)}">${esc(x.name)}</button>`).join('')+`<button class="buy" data-a="tab" data-t="comprar" aria-pressed="${st.ui.tab==='comprar'}">+ Comprar edificio</button><button data-a="tab" data-t="nov" aria-pressed="${st.ui.tab==='nov'}">Novedades${noLeidas()?`<span class="badge">${noLeidas()}</span>`:''}</button>`;
   const occ=b.flats.filter(f=>f.t).length;
   document.getElementById('stage').innerHTML=`<div class="cap"><b>${esc(b.name)}</b>${BARRIOS[b.barrio].n} · ${occ}/${b.flats.length} ocupados</div>`+facade(b);
   const n=st.inbox.filter(evOk).length,free=b.flats.filter(f=>!f.t).length;
   const tabs=[['piso','Piso'],['cand','Candidatos'+(free?`<span class="badge">${free}</span>`:'')],['edif','Edificio'],['mej','Mejoras'],['avisos','Avisos'+(n?`<span class="badge">${n}</span>`:'')]];
-  const body={piso:pPiso,cand:pCand,edif:pEdif,mej:pMejoras,avisos:pAvisos,comprar:pComprar}[st.ui.tab](b);
+  const body={piso:pPiso,cand:pCand,edif:pEdif,mej:pMejoras,avisos:pAvisos,comprar:pComprar,nov:pNov}[st.ui.tab](b);
   document.getElementById('side').innerHTML=`<div class="stabs">${tabs.map(([k,l])=>`<button data-a="tab" data-t="${k}" aria-pressed="${st.ui.tab===k}">${l}</button>`).join('')}</div>`+body;
   document.getElementById('log').innerHTML=`<h2>Diario de la comunidad</h2><div class="logs">${st.log.length?st.log.map(l=>`<div class="card"><b>${fecha(l.m)}</b><div class="money"><span class="pos">+${eur(l.inc)}</span><span class="neg">−${eur(l.exp)}</span></div>${l.hip?`<span class="mut">de los gastos, ${eur(l.hip)} son hipoteca</span>`:''}${repLine(l)}<ul>${l.lines.length?l.lines.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Un mes sin sobresaltos.</li>'}</ul></div>`).join(''):`<div class="card">Acabas de comprar tu primer edificio, ${esc(st.buildings[0].name)}, por ${eur(st.first.price)}. Pusiste ${eur(st.first.price-st.first.loan)} de entrada y el banco te prestó ${eur(st.first.loan)} al 3,5 % a 20 años: ${eur(cuota(st.first.loan,RATE,TERM))} al mes. Llena los pisos vacíos para cubrir la cuota, vigila el ruido y pulsa <b>Pasar mes</b>.</div>`}</div>
   <div class="acts">${btn('reset',st.ui.arm==='reset'?'Pulsa otra vez: se borra la partida':'Nueva partida','',0,'','warn')}</div>`;
@@ -675,8 +675,8 @@ function act(a,d){
   const pay=c=>{if(st.money<c){toast('No hay dinero suficiente');return false}st.money-=c;return true};
   switch(a){
     case 'sel':st.ui.f=d.f;st.ui.mv=null;st.ui.tab='piso';break;
-    case 'tab':st.ui.tab=d.t;break;
-    case 'bld':st.ui.b=+d.i;st.ui.f=null;if(st.ui.tab==='comprar')st.ui.tab='piso';break;
+    case 'tab':st.ui.tab=d.t;if(d.t==='nov')st.nov=NOVULT;break;
+    case 'bld':st.ui.b=+d.i;st.ui.f=null;if(st.ui.tab==='comprar'||st.ui.tab==='nov')st.ui.tab='piso';break;
     case 'next':if(!st.over)sim();break;
     case 'talk':if(t&&t.talked!==st.m){t.talked=st.m;const g=4+Math.floor(R()*5);mood([f],g);toast(`${t.name.split(' ')[0]} se queda más tranquilo (+${g})`)}break;
     case 'fix':if(pay(600)){f.cond=clamp(f.cond+25,0,100);mood([f],4)}break;
@@ -706,6 +706,18 @@ function act(a,d){
   }
   render();
 }
+/* novedades: añadir una entrada nueva arriba en cada versión que se suba */
+const NOV=[
+  {n:7,f:'20 de diciembre de 2026',t:'Pestaña de novedades',l:['Esta pestaña: aquí verás qué cambia en cada versión.','El contador indica cuántas novedades no has leído.']},
+  {n:6,f:'20 de diciembre de 2026',t:'Elige tu primer edificio',l:['Al empezar partida eliges entre cuatro edificios de distintos barrios, cada uno con su ventaja y su pega.','La reputación está mejor equilibrada y se recupera poco a poco con el tiempo.','El diario explica cada mes por qué ha subido o bajado la reputación.']},
+  {n:5,f:'20 de diciembre de 2026',t:'Pistas en las decisiones',l:['Cada opción de los avisos y las historias dice en pocas palabras qué puede pasar.']},
+  {n:4,f:'20 de diciembre de 2026',t:'Mejoras, ampliación y mudanzas',l:['Mejoras por piso (cocina, baño, aire, balcón), por planta y de todo el edificio, en la pestaña Mejoras.','Puedes construir hasta dos plantas más encima del edificio.','Algunos vecinos prefieren la 1ª planta o un ático, y puedes mudarlos o intercambiarlos de piso.','Los inquilinos dejan un mes de fianza, que cubre deudas y desperfectos al irse.','Las cenas de vecinos salen mucho menos.']},
+  {n:3,f:'20 de diciembre de 2026',t:'Compra con hipoteca',l:['El primer edificio se compra con hipoteca al 3,5 % a 20 años.','Puedes adelantar pagos para bajar la cuota o acortar el plazo.']},
+  {n:2,f:'20 de diciembre de 2026',t:'Historias de vecinos',l:['Cada vecino vive historias de varios meses: exámenes, bebés, conciertos, parejas…','Amistades y broncas entre vecinos, visibles en la fachada.']},
+  {n:1,f:'20 de diciembre de 2026',t:'Primera versión',l:['Gestiona un edificio, elige inquilinos, resuelve avisos y compra más edificios.']}
+];
+const NOVULT=NOV[0].n,noLeidas=()=>NOV.filter(x=>x.n>(st.nov||0)).length;
+function pNov(){return `<h2>Novedades</h2><p class="mut">Lo que ha cambiado en cada versión del juego.</p>`+NOV.map(x=>`<div class="card"><b>${x.t}</b><br><span class="mut">${x.f}</span><ul class="help">${x.l.map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('')}
 /* edificios para empezar: ahorros fijos, entrada del 30 %, el resto con hipoteca */
 const AHORRO=68000;
 const INICIO=[
@@ -727,13 +739,13 @@ function pElegir(){return `<h2>Elige tu primer edificio</h2><p>Tienes ${eur(AHOR
   <div class="row"><span>Si lo llenas, aprox.</span><b>${eur(d.full)}/mes</b></div><div class="row"><span>Gastos de comunidad</span><b class="neg">${eur(upkeep(b))}/mes</b></div>
   <div class="acts">${btn('elegir','Comprar este','',0,`data-i="${i}"`,'pri')}</div></div>`}).join('')}</div>`}
 function newGame(){
-  st={v:1,m:0,money:15000,rep:50,buildings:[],stories:[],inbox:[],log:[],loans:[],market:[],modal:null,won:false,over:false,ui:{b:0,f:null,tab:'piso',arm:null}};
+  st={v:1,m:0,money:15000,rep:50,buildings:[],stories:[],inbox:[],log:[],loans:[],market:[],modal:null,won:false,over:false,ui:{b:0,f:null,tab:'piso',arm:null},nov:NOVULT};
   st.choices=INICIO.map(o=>Object.assign(makeB(o),{pitch:o.d}));
   st.market=genMarket();
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&!el.disabled)act(el.dataset.a,el.dataset)});
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.cell');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('sel',el.dataset)}});
-function start(d){let s=d&&d.st;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}if(s&&s.v===1&&s.buildings&&s.buildings.length){st=s;st.ui.arm=null;st.stories=st.stories||[];st.loans=st.loans.map(l=>l.p!=null?l:(()=>{const P=Math.round(l.left/1.25),n=Math.max(12,Math.ceil(l.left/l.cuota));return{b:l.b,p:P,p0:P,r:RATE,n,c:cuota(P,RATE,n),int:0}})());st.first=st.first||{price:0,loan:0};st.buildings.forEach(b=>{b.rel=b.rel||[];b.pl=b.pl||{};b.base=b.base||b.floors;b.flats.forEach(f=>{f.up=f.up||{};if(f.t&&f.t.dep===undefined)fianza(f);if(f.t&&f.t.pref===undefined)f.t.pref=genPref(f.t.tr);if(f.t&&!f.t.id){f.t.id=uid('t');f.t.hist=[];f.t.done=[]}});b.apps.forEach(a=>{if(a.pref===undefined)a.pref=genPref(a.tr);if(!a.id)a.id=uid('t')})})}else newGame();render()}
+function start(d){let s=d&&d.st;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}if(s&&s.v===1&&s.buildings&&s.buildings.length){st=s;st.ui.arm=null;if(st.nov==null)st.nov=3;st.stories=st.stories||[];st.loans=st.loans.map(l=>l.p!=null?l:(()=>{const P=Math.round(l.left/1.25),n=Math.max(12,Math.ceil(l.left/l.cuota));return{b:l.b,p:P,p0:P,r:RATE,n,c:cuota(P,RATE,n),int:0}})());st.first=st.first||{price:0,loan:0};st.buildings.forEach(b=>{b.rel=b.rel||[];b.pl=b.pl||{};b.base=b.base||b.floors;b.flats.forEach(f=>{f.up=f.up||{};if(f.t&&f.t.dep===undefined)fianza(f);if(f.t&&f.t.pref===undefined)f.t.pref=genPref(f.t.tr);if(f.t&&!f.t.id){f.t.id=uid('t');f.t.hist=[];f.t.done=[]}});b.apps.forEach(a=>{if(a.pref===undefined)a.pref=genPref(a.tr);if(!a.id)a.id=uid('t')})})}else newGame();render()}
 window.claude?.hot?.snapshot(()=>({st}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
