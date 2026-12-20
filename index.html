@@ -222,6 +222,43 @@ const elAge=(b,k)=>YN()-b.el[k];
 const elOn=(b,k)=>!EL[k].si||EL[k].si(b);
 const elDue=(b,k)=>elOn(b,k)&&elAge(b,k)>=EL[k].v;
 const hay=o=>!o.y||YN()>=o.y;
+/* comunidad de propietarios: un piso con f.ow es de otro propietario */
+const mio=f=>!f.ow,misF=b=>b.flats.filter(mio),sh=b=>misF(b).length/b.flats.length,esCom=b=>b.flats.some(f=>f.ow);
+const misPisos=()=>st.buildings.reduce((s,b)=>s+misF(b).length,0);
+const CAR={ahorro:{n:'Mira cada gasto',v:-.25},mayor:{n:'Persona mayor: quiere ascensor',v:-.05,asc:.45},inversor:{n:'Inversor: apoya lo que da valor',v:.15},contra:{n:'Lleva la contraria',v:-.2},normal:{n:'Sin manías',v:0}};
+const genOwner=()=>({name:pick(NOM)+' '+pick(APE),car:wpick({ahorro:3,mayor:2,inversor:2,contra:1,normal:3}),vive:R()<.6,no:-1});
+function okupar(b,f){const t=person(b);t.seen=[...t.tr];t.months=Math.floor(R()*60);t.end=1e9;t.dep=0;
+  if(f.ow.vive){t.own=1;t.name=f.ow.name;t.rent=market(b,f);if(f.ow.car==='mayor'&&!t.tr.includes('jubilado')){t.tr.push('jubilado');t.seen.push('jubilado')}}else t.rent=Math.round(market(b,f)*t.k/5)*5;f.t=t}
+function comunidad(b,keep){b.wasCom=1;b.flats.forEach(f=>{if(keep.includes(f))return;f.ow=genOwner();if(f.ow.vive)okupar(b,f);else if(f.t)f.t.end=1e9;else if(R()<.6)okupar(b,f)})}
+const pisoPrice=(b,f)=>Math.round(value(b)/b.flats.length*(.75+f.cond/400)/1000)*1000;
+const elegirF=b=>b.flats.filter(f=>!f.t).sort((x,y)=>y.cond-x.cond)[0]||b.flats.slice().sort((x,y)=>y.cond-x.cond)[0];
+const REQ={simple:{n:'mayoría simple',x:.5,gt:1},tercio:{n:'un tercio',x:1/3},tresq:{n:'tres quintos',x:.6}};
+const REQK={ascensor:'simple',solar:'simple',fibra:'tercio',portero:'tresq',camaras:'tresq',azotea:'tresq',lavanderia:'tresq',bicis:'tresq',planta:'tresq'};
+const reqOf=k=>REQ[REQK[k]||'simple'];
+const pasa=(x,r)=>r.gt?x>r.x+1e-9:x>=r.x-1e-9;
+const manda=(b,k)=>pasa(sh(b),reqOf(k));
+const nomK=k=>EL[k]?EL[k].n:k==='rehab'?'Rehabilitar la fachada':AM[k]?AM[k].n:PM[k]?PM[k].n:k;
+const costeK=(b,k)=>EL[k]?EL[k].c(b):k==='rehab'?b.flats.length*700:AM[k]?AM[k].c(b):0;
+function votar(b,k,yo=true){const r=reqOf(k),base=EL[k]||k==='rehab'?.7:k==='ascensor'?.45:.3;let si=yo?misF(b).length:0;
+  b.flats.forEach(f=>{if(!f.ow)return;const c=CAR[f.ow.car]||CAR.normal;if(R()<clamp(base+c.v+(k==='ascensor'?c.asc||0:0),.05,.95))si++});return{ok:pasa(si/b.flats.length,r),si,n:b.flats.length,r}}
+function renovar(b,k){b.el[k]=YN();if(k==='fachada')b.cond=clamp(b.cond+35,0,100);if(k==='escalera'){b.cond=clamp(b.cond+4,0,100);mood(b.flats,3)}if(k==='cubierta')b.flats.forEach(f=>{if(f.floor===b.floors)f.cond=clamp(f.cond+10,0,100)})}
+function aplicarK(b,k){if(EL[k])renovar(b,k);else if(k==='rehab'){b.cond=clamp(b.cond+35,0,100);mood(b.flats,4);if(b.el)b.el.fachada=YN()}else if(AM[k]){b.amen[k]=true;mood(b.flats,4);if(k==='ascensor'&&b.el)b.el.ascensor=YN()}}
+/* obra común: en un edificio entero la pagas tú; en una comunidad pagas tu parte y, si no tienes mayoría, vota la junta */
+function obraComun(b,k,coste,hacer){
+  if(!esCom(b)){if(st.money<coste){toast('No hay dinero suficiente');return false}st.money-=coste;hacer();return true}
+  const mia=Math.round(coste*sh(b));if(((b.veto||{})[k]||-1)>st.m){toast('La junta lo rechazó hace poco');return false}
+  if(st.money<mia){toast('No hay dinero suficiente para tu parte');return false}
+  const v=manda(b,k)?null:votar(b,k);
+  if(v&&!v.ok){(b.veto=b.veto||{})[k]=st.m+12;toast(`La junta lo rechaza: ${v.si} de ${v.n} votos a favor (hacía falta ${v.r.n})`);return false}
+  st.money-=mia;hacer();toast(v?`La junta lo aprueba con ${v.si} de ${v.n} votos. Tu parte: ${eur(mia)}`:`Aprobado con tus votos. Tu parte: ${eur(mia)}`);return true}
+function bCom(b,k,a,label,coste,extra='',sub=''){if(!esCom(b))return btn(a,label,'−'+eur(coste)+(sub?' · '+sub:''),coste,extra);
+  const r=reqOf(k),mia=Math.round(coste*sh(b)),v=(b.veto||{})[k];
+  if(v>st.m)return btn(a,label,`La junta lo rechazó · otra votación en ${fecha(v)}`,0,extra+' disabled');
+  return btn(a,manda(b,k)?label:'Proponerlo en la junta',(manda(b,k)?'Tienes mayoría':`Hace falta ${r.n}; tienes el ${Math.round(sh(b)*100)} %`)+` · tu parte −${eur(mia)} de ${eur(coste)}`,mia,extra)}
+function comprarPiso(b,f,price,loan){const ent=loan?Math.round(price*.3):price;if(st.money<ent){toast('No hay dinero suficiente');return false}st.money-=ent;
+  if(loan){const l=st.loans.find(x=>x.b===b.id);if(l){l.p+=price-ent;l.p0+=price-ent;l.n=TERM;l.c=cuota(l.p,l.r,TERM)}else st.loans.push(newLoan(b.id,price-ent))}
+  const ow=f.ow;f.ow=null;if(f.t&&f.t.own)f.t=null;else if(f.t){f.t.end=st.m+12+Math.floor(R()*24);f.t.dep=f.t.rent;f.t.c0=f.cond;f.t.m0=f.t.months}
+  if(!esCom(b)&&b.wasCom){st.entero=1;toast(`¡${b.name} ya es tuyo entero! Se acaba la comunidad de propietarios.`)}return true}
 const has=(t,k)=>t.tr.includes(k);
 const sum=(t,p)=>t.tr.reduce((s,k)=>s+(TR[k][p]||0),0);
 const noiseOf=t=>Math.max(0,sum(t,'noise')-(t.calm>0?1:0));
@@ -270,7 +307,11 @@ function makeB(o){const id='b'+Math.floor(R()*1e9).toString(36);const b={id,name
   b.flats.forEach(f=>{if(R()<o.occ){const t=person(b);t.seen=[...t.tr];t.rent=Math.round(market(b,f)*t.k/5)*5;t.months=3+Math.floor(R()*40);f.t=t;fianza(f);t.end=st.m+1+Math.floor(R()*40)}});
   b.apps=genApps(b);return b}
 const estilo=c=>({wall:CIU(c).w,fc:pick(CIU(c).fc)});
-function genMarket(){return[0,1,2].map(()=>{const city=pick(Object.keys(CIUDADES)),barrio=pick(Object.keys(BARRIOS).filter(k=>k!=='puerto'||CIU(city).mar));const o={name:pick(CIU(city).calles)+', '+(2+Math.floor(R()*60)),barrio,city,built:Math.max(1860,YN()-3-Math.floor(R()*90)),...estilo(city),floors:3+Math.floor(R()*4),doors:2+Math.floor(R()*2),cond:25+Math.floor(R()*60),occ:+(.2+R()*.6).toFixed(2)};o.price=Math.round(val(o.floors*o.doors,barrio,o.cond,0,city)/1000)*1000;return o})}
+function genMarket(){const pisos=[];st.buildings.forEach(b=>{if(!esCom(b)||R()>.35)return;const f=pick(b.flats.filter(x=>x.ow));if(f)pisos.push({piso:1,bid:b.id,fid:f.id,name:b.name,city:b.city,barrio:b.barrio,price:pisoPrice(b,f)})});
+  const nuevos=[0,1].map(()=>{const o=genEdif();const b=makeB(o),f=elegirF(b);o.piso=1;o.price=pisoPrice(b,f);o.fl=lbl(f);o.vacio=!f.t;o.seed=b;return o});
+  return [...pisos.slice(0,2),...nuevos,...genEdifs(2)]}
+const genEdifs=n=>Array.from({length:n},genEdif);
+function genEdif(){return(()=>{const city=pick(Object.keys(CIUDADES)),barrio=pick(Object.keys(BARRIOS).filter(k=>k!=='puerto'||CIU(city).mar));const o={name:pick(CIU(city).calles)+', '+(2+Math.floor(R()*60)),barrio,city,built:Math.max(1860,YN()-3-Math.floor(R()*90)),...estilo(city),floors:3+Math.floor(R()*4),doors:2+Math.floor(R()*2),cond:25+Math.floor(R()*60),occ:+(.2+R()*.6).toFixed(2)};o.price=Math.round(val(o.floors*o.doors,barrio,o.cond,0,city)/1000)*1000;return o})()}
 const RATE=.035,TERM=240;
 const cuota=(p,r,n)=>n<=0?p:Math.round(p*(r/12)/(1-(1+r/12)**-n)*100)/100;
 const nLeft=(p,r,c)=>Math.max(1,Math.ceil(-Math.log(1-p*(r/12)/c)/Math.log(1+r/12)));
@@ -278,33 +319,33 @@ function newLoan(bid,P){const r=tipo();return{b:bid,p:P,p0:P,r,n:TERM,c:cuota(P,
 function amort(l,x,mode){l.p=Math.round((l.p-x)*100)/100;if(l.p<=1){l.p=0;return}if(mode==='plazo')l.n=nLeft(l.p,l.r,l.c);else l.c=cuota(l.p,l.r,l.n)}
 const debtOf=bid=>st.loans.filter(l=>!bid||l.b===bid).reduce((s,l)=>s+l.p,0);
 const plazo=n=>{const a=Math.floor(n/12),m=n%12;return(a?a+(a>1?' años':' año'):'')+(a&&m?' y ':'')+(m?m+(m>1?' meses':' mes'):'')};
-function wealth(){return st.money+st.buildings.reduce((s,b)=>s+value(b),0)-debtOf()}
+function wealth(){return st.money+st.buildings.reduce((s,b)=>s+value(b)*sh(b),0)-debtOf()}
 
 /* ---------- events ---------- */
 const EV={
-  fuga:{w:3,make(b){const c=b.flats.filter(f=>f.t&&f.floor>1&&at(b,f.floor-1,f.door).t);if(!c.length)return null;const a=pick(c);return{f:a.id,g:at(b,a.floor-1,a.door).id}},
+  fuga:{w:3,make(b){const c=b.flats.filter(f=>f.t&&f.floor>1&&at(b,f.floor-1,f.door).t&&(mio(f)||mio(at(b,f.floor-1,f.door))));if(!c.length)return null;const a=pick(c);return{f:a.id,g:at(b,a.floor-1,a.door).id}},
     title:'Fuga de agua',text:(e,b)=>`Una tubería del ${L(b,e.f)} gotea sobre el techo del ${L(b,e.g)}.`,
     opts:()=>[['Fontanero urgente',450],['Esperar al seguro',0]],def:1,
     apply(e,b,i){const a=F(b,e.f),d=F(b,e.g);if(i==0)mood([a,d],3);else{[a,d].forEach(f=>f.cond=clamp(f.cond-12,5,100));mood([a,d],-10)}}},
-  ascensor:{w:2,make:b=>b.amen.ascensor?{}:null,title:'Ascensor averiado',text:()=>'El ascensor se ha quedado parado entre el 2º y el 3º.',
+  ascensor:{w:2,com:1,make:b=>b.amen.ascensor?{}:null,title:'Ascensor averiado',text:()=>'El ascensor se ha quedado parado entre el 2º y el 3º.',
     opts:()=>[['Reparar hoy',900],['Esperar a la empresa',0]],def:1,
     apply(e,b,i){if(i==1)b.flats.forEach(f=>{if(f.t&&f.floor>=2)mood([f],has(f.t,'jubilado')?-12:-6)})}},
-  junta:{w:2,make:()=>({}),title:'Junta de vecinos',text:()=>'La comunidad pide pintar el portal y cambiar los buzones.',
+  junta:{w:2,com:1,make:()=>({}),title:'Junta de vecinos',text:()=>'La comunidad pide pintar el portal y cambiar los buzones.',
     opts:b=>[['Aprobar la obra',b.flats.length*120],['Votar en contra',0]],def:1,
     apply(e,b,i){if(i==0){b.cond=clamp(b.cond+6,0,100);mood(b.flats,5);if(b.el)b.el.escalera=YN()}else mood(b.flats,-3)}},
   fiesta:{w:.6,make:b=>{if(b.flats.filter(f=>f.t).length<3||st.m<(b.cena||0))return null;b.cena=st.m+14;return{}},title:'Cena de vecinos',text:()=>'Proponen una cena en el patio y piden que pongas las bebidas.',
     opts:()=>[['Pagar las bebidas',250],['No participar',0]],def:1,
     apply(e,b,i){if(i==0){mood(b.flats,6);repAdd(+1,'cena de vecinos')}}},
-  inspec:{w:3,make:b=>b.cond<45||(b.el&&elDue(b,'fachada')&&R()<.4)?{}:null,title:'Inspección técnica',text:()=>'La fachada no pasa la inspección: hay cornisas sueltas.',
+  inspec:{w:3,com:1,make:b=>b.cond<45||(b.el&&elDue(b,'fachada')&&R()<.4)?{}:null,title:'Inspección técnica',text:()=>'La fachada no pasa la inspección: hay cornisas sueltas.',
     opts:b=>[['Hacer las obras ya',b.flats.length*600],['Recurrir y esperar',0]],def:1,
     apply(e,b,i){if(i==0){b.cond=clamp(b.cond+30,0,100);if(b.el)b.el.fachada=YN()}else if(R()<.7){st.money-=2000;repAdd(-3,'multa municipal');note('Multa municipal de '+eur(2000)+' en '+b.name)}}},
-  plaga:{w:2,make:()=>({}),title:'Cucarachas',text:()=>'Han aparecido cucarachas en el cuarto de basuras.',
+  plaga:{w:2,com:1,make:()=>({}),title:'Cucarachas',text:()=>'Han aparecido cucarachas en el cuarto de basuras.',
     opts:()=>[['Fumigar',350],['Dejarlo estar',0]],def:1,
     apply(e,b,i){if(i==1){mood(b.flats,-5);b.cond=clamp(b.cond-3,0,100)}}},
-  rodaje:{w:1,make:()=>({}),title:'Rodaje en la escalera',text:()=>'Una productora quiere grabar dos días en el portal.',
+  rodaje:{w:1,com:1,make:()=>({}),title:'Rodaje en la escalera',text:()=>'Una productora quiere grabar dos días en el portal.',
     opts:()=>[['Aceptar',-1800],['Rechazar',0]],def:1,
     apply(e,b,i){if(i==0)mood(b.flats,-3)}},
-  paquetes:{w:1.5,make:b=>b.amen.portero||b.amen.camaras?null:{},title:'Roban paquetes',text:()=>'Desaparecen paquetes del portal y los vecinos se quejan.',
+  paquetes:{w:1.5,com:1,make:b=>b.amen.portero||b.amen.camaras?null:{},title:'Roban paquetes',text:()=>'Desaparecen paquetes del portal y los vecinos se quejan.',
     opts:()=>[['Poner taquillas',600],['No hacer nada',0]],def:1,
     apply(e,b,i){mood(b.flats,i==0?3:-4)}},
   grupo:{w:1,make:b=>b.flats.filter(f=>f.t).length>=4?{}:null,title:'Grupo de la escalera',text:()=>'Alguien ha creado un grupo de mensajes de la escalera. De momento, todo son plantas regaladas.',
@@ -325,7 +366,7 @@ const first=t=>t.name.split(' ')[0];
 const findT=(b,id)=>b.flats.find(f=>f.t&&f.t.id===id);
 function hist(t,s){if(!t)return;(t.hist=t.hist||[]).unshift(fecha(st.m)+': '+s);t.hist=t.hist.slice(0,6)}
 function addRel(b,t1,t2,k){b.rel=(b.rel||[]).filter(r=>!([r.a,r.b].includes(t1.id)&&[r.a,r.b].includes(t2.id)));b.rel.push({a:t1.id,b:t2.id,k,until:st.m+(k==='amigos'?24:6)})}
-const lowFree=c=>c.b.flats.find(x=>!x.t&&x.floor<c.f.floor);
+const lowFree=c=>c.b.flats.find(x=>!x.t&&mio(x)&&x.floor<c.f.floor);
 const retag=t=>t.seen=[...t.tr];
 const ST={
   examenes:{t:'Exámenes finales',can:t=>has(t,'estud'),steps:[
@@ -428,6 +469,11 @@ const PISTA_H={
   amistad:[['Se animarán mutuamente']]
 };
 function pistas(e,b){if(e.type!=='story'){const p=PISTA[e.type];return typeof p==='function'?p(e,b):p||[]}const s=S(e),h=PISTA_H[s.k][s.step];return typeof h==='function'?h(sctx(b,s)):h}
+EV.votacion={w:0,title:'Votación en la junta',
+  text:(e,b)=>`La junta de propietarios vota: ${nomK(e.k).toLowerCase()}. Hace falta ${reqOf(e.k).n} y tú tienes ${misF(b).length} de ${b.flats.length} votos. Si sale, tu parte es ${eur(costeK(b,e.k)*sh(b))}.`,
+  opts:()=>[['Votar a favor',0],['Votar en contra',0]],def:1,ok:(e,b)=>esCom(b)&&(EL[e.k]?elDue(b,e.k):!b.amen[e.k]),
+  apply(e,b,i){const v=votar(b,e.k,i==0);if(v.ok){st.money-=Math.round(costeK(b,e.k)*sh(b));aplicarK(b,e.k);note(`${b.name}: la junta aprueba ${nomK(e.k).toLowerCase()} con ${v.si} de ${v.n} votos`)}else note(`${b.name}: la junta rechaza ${nomK(e.k).toLowerCase()} (${v.si} de ${v.n} a favor)`)}};
+PISTA.votacion=['Si sale, pagas tu parte','Si los demás no llegan, no se hace'];
 EV.contrato={w:0,title:'Fin de contrato',
   ok:(e,b)=>!!findT(b,e.tid),
   text:(e,b)=>{const f=findT(b,e.tid),t=f.t,m=market(b,f);return e.quiere?`El contrato de ${t.name} (${lbl(f)}) vence este mes. Paga ${eur(t.rent)} y el alquiler de mercado está en ${eur(m)}.`:`${t.name} (${lbl(f)}) no quiere renovar el contrato, que vence este mes.`},
@@ -446,7 +492,7 @@ const busy=t=>st.stories.some(s=>s.tid===t.id||s.oid===t.id);
 function fire(b,s,lines){const sp=stepOf(s);if(sp.pre)sp.pre(sctx(b,s));const c=sctx(b,s);addEv('story',b,{sid:s.id});lines.push(`${ST[s.k].t}: ${c.n}${c.o?' y '+c.on:''} (${b.name})`)}
 function newStory(b,k,t,o,lines){const s={id:uid('s'),k,bid:b.id,tid:t.id,oid:o?o.id:null,step:0,at:st.m,d:{}};if(!ST[k].pair)(t.done=t.done||[]).push(k);st.stories.push(s);fire(b,s,lines)}
 function startStory(b,lines){
-  const fs=b.flats.filter(f=>f.t&&f.t.months>=1&&!busy(f.t));if(!fs.length)return;
+  const fs=b.flats.filter(f=>f.t&&mio(f)&&f.t.months>=1&&!busy(f.t));if(!fs.length)return;
   if(R()<.35){const f=pick(fs),ns=neighbours(b,f).filter(x=>x.t.months>=1&&!busy(x.t));if(!ns.length)return;const o=pick(ns);
     if(b.rel.some(r=>[r.a,r.b].includes(f.t.id)&&[r.a,r.b].includes(o.t.id)))return;
     let pp=.45;if(has(f.t,'conflictivo')||has(o.t,'conflictivo'))pp=.85;if(has(f.t,'amable')||has(o.t,'amable'))pp-=.3;
@@ -468,17 +514,20 @@ function ciclo(lines){
   if(st.cyc&&--st.cyc.left<=0){if(st.cyc.k==='crisis'){st.crisisOk=true;lines.push('Se acaba la crisis: el mercado se recupera poco a poco.')}else lines.push('Se acaba el auge: el mercado vuelve a la normalidad.');st.cyc=null}}
 /* retos a largo plazo: [actual, objetivo] */
 const RETOS=[
-  {id:'lleno',t:'Edificio completo',d:'Todos los pisos de un edificio alquilados',p:()=>{const b=st.buildings.reduce((a,b)=>b.flats.filter(f=>f.t).length/b.flats.length>a.flats.filter(f=>f.t).length/a.flats.length?b:a);return[b.flats.filter(f=>f.t).length,b.flats.length]}},
+  {id:'lleno',t:'Edificio completo',d:'Todos los pisos de un edificio alquilados',p:()=>{const bs=st.buildings.filter(b=>!esCom(b));if(!bs.length)return[0,1];const b=bs.reduce((a,b)=>b.flats.filter(f=>f.t).length/b.flats.length>a.flats.filter(f=>f.t).length/a.flats.length?b:a);return[b.flats.filter(f=>f.t).length,b.flats.length]}},
   {id:'dos',t:'Segundo edificio',d:'Ten dos edificios a la vez',p:()=>[st.buildings.length,2]},
   {id:'hipo',t:'Sin deudas',d:'Termina de pagar una hipoteca',p:()=>[st.hipPaid?1:0,1]},
   {id:'millon',t:'Millonario',get d(){return eur(1e6)+' de patrimonio neto'},p:()=>[wealth(),1e6],eur:1},
   {id:'barrios',t:'Por toda la ciudad',d:'Un edificio en cada barrio',p:()=>[new Set(st.buildings.map(b=>b.barrio)).size,4]},
   {id:'torre',t:'Hasta el cielo',d:'Un edificio de 8 plantas',p:()=>[Math.max(...st.buildings.map(b=>b.floors)),8]},
-  {id:'comunidad',t:'Gran comunidad',d:'60 vecinos a la vez',p:()=>[st.buildings.reduce((s,b)=>s+b.flats.filter(f=>f.t).length,0),60]},
-  {id:'felices',t:'Barrio feliz',d:'40 vecinos con ánimo de 70 o más a la vez',p:()=>[st.buildings.reduce((s,b)=>s+b.flats.filter(f=>f.t&&f.t.happy>=70).length,0),40]},
+  {id:'comunidad',t:'Gran comunidad',d:'60 vecinos a la vez',p:()=>[st.buildings.reduce((s,b)=>s+misF(b).filter(f=>f.t).length,0),60]},
+  {id:'felices',t:'Barrio feliz',d:'40 vecinos con ánimo de 70 o más a la vez',p:()=>[st.buildings.reduce((s,b)=>s+misF(b).filter(f=>f.t&&f.t.happy>=70).length,0),40]},
   {id:'crisis',t:'Capear el temporal',d:'Llega al final de una crisis inmobiliaria sin quebrar',p:()=>[st.crisisOk?1:0,1]},
   {id:'ejemplar',t:'Casero ejemplar',d:'Reputación de 90 o más durante 24 meses seguidos',p:()=>[st.r90||0,24]},
   {id:'cinco',t:'Imperio',get d(){return eur(5e6)+' de patrimonio neto'},p:()=>[wealth(),5e6],eur:1},
+  {id:'mayoria',t:'Primera mayoría',d:'Más de la mitad de los votos en una comunidad de propietarios',p:()=>[st.buildings.some(b=>esCom(b)&&sh(b)>.5)?1:0,1]},
+  {id:'entero',t:'De un piso al edificio entero',d:'Compra todos los pisos de una comunidad',p:()=>[st.entero?1:0,1]},
+  {id:'euro',t:'Llega al euro',d:'Llega a 2002 sin números rojos (partidas que empiezan antes)',p:()=>[st.euroOk?1:0,1]},
   {id:'diez',t:'Leyenda',get d(){return eur(1e7)+' de patrimonio neto'},p:()=>[wealth(),1e7],eur:1}
 ];
 function checkRetos(){st.retos=st.retos||{};const nuevos=RETOS.filter(r=>!st.retos[r.id]&&(([a,b])=>a>=b)(r.p()));nuevos.forEach(r=>st.retos[r.id]=st.m);
@@ -491,7 +540,8 @@ let pendingNotes=[];
 function note(s){pendingNotes.push(s);toast(s)}
 function addEv(type,b,data){st.inbox.push(Object.assign({id:'e'+Math.floor(R()*1e9).toString(36),type,bid:b.id},data))}
 function evOk(e){const b=getB(e.bid);if(!b)return false;const d=EV[e.type];return!d.ok||d.ok(e,b)}
-function resolve(e,i){const b=getB(e.bid),d=EV[e.type];if(b&&evOk(e)){const o=d.opts(b,e)[i];st.money-=o[1];d.apply(e,b,i)}st.inbox=st.inbox.filter(x=>x.id!==e.id)}
+const evCost=(e,b,c)=>EV[e.type].com&&b?Math.round(c*sh(b)):c;
+function resolve(e,i){const b=getB(e.bid),d=EV[e.type];if(b&&evOk(e)){const o=d.opts(b,e)[i];st.money-=evCost(e,b,o[1]);d.apply(e,b,i)}st.inbox=st.inbox.filter(x=>x.id!==e.id)}
 
 /* ---------- month ---------- */
 function sim(){
@@ -499,6 +549,7 @@ function sim(){
   [...st.inbox].forEach(e=>resolve(e,defOf(e)));
   const lines=[...pendingNotes];let inc=0,exp=0;
   st.buildings.forEach(b=>{
+    b.flats.forEach(f=>{if(f.ow&&!f.t&&R()<.15)okupar(b,f)});
     b.flats.forEach(f=>{f.cond=clamp(f.cond-(.7+(f.t?sum(f.t,'wear'):0))+(f.t&&has(f.t,'manitas')?1.3:0),5,100)});
     b.cond=clamp(b.cond-.45,5,100);
     b.el=b.el||{};const due={};for(const k in EL)due[k]=elDue(b,k);const lluvia=[9,10,11,0,1,2].includes(st.m%12);
@@ -534,6 +585,7 @@ function sim(){
       d+=(R()-.5)*4+(60-t.happy)*.04;
       t.happy=Math.round(clamp(t.happy+d,0,100));t.last=Math.round(d);t.why=why;t.months++;if(t.months%12===0){t.rent=Math.round(t.rent*1.02/5)*5;if(t.happy>=50)repAdd(.3,'vecinos que siguen a gusto')}if(t.calm>0)t.calm--;
       if(t.months>=2)t.seen=[...t.tr];
+      if(f.ow)return;
       let p=.96+sum(t,'pay');if(t.happy<30)p-=.12;if(st.cyc&&st.cyc.k==='crisis')p-=.04;
       if(R()<p){inc+=t.rent;if(t.plan&&t.debt>0){const x=Math.min(t.debt,Math.round(t.rent*.5));t.debt-=x;inc+=x;if(!t.debt)t.plan=false}}
       else{t.debt+=t.rent;lines.push(`${t.name} (${lbl(f)}, ${b.name}) no ha pagado`)}
@@ -542,15 +594,17 @@ function sim(){
       if(nd>2.6&&src&&R()<.4&&!st.inbox.some(e=>e.type==='queja'&&e.f===f.id))addEv('queja',b,{f:f.id,g:src.id});
     });
     occ.forEach(f=>{const t=f.t;if(!t)return;
+      if(f.ow){if(t.happy<12||R()<.006){if(t.own)f.ow.vive=false;f.t=null}return}
       if(t.happy<12||(t.happy<28&&R()<.25)||R()<.006){
         const z=salida(f,t.end>st.m+1);inc+=z.x;lines.push(`${t.name} se ha ido del ${lbl(f)} (${b.name}). ${z.txt}`);
         if(t.happy<25)repAdd(-1,'vecinos que se van descontentos');f.t=null}});
-    exp+=upkeep(b);
+    exp+=Math.round(upkeep(b)*sh(b));
+    if(esCom(b)&&R()<.06&&!st.inbox.some(e=>e.type==='votacion'&&e.bid===b.id)){const due=Object.keys(EL).filter(k=>elDue(b,k)),ams=Object.keys(AM).filter(k=>!b.amen[k]&&hay(AM[k]));const k=due.length?pick(due):ams.length?pick(ams):null;if(k)addEv('votacion',b,{k})}
     if(b.work&&--b.work.left<=0){b.work=null;b.floors++;for(let d=0;d<b.doors;d++)b.flats.push({id:b.id+'-'+b.floors+d,floor:b.floors,door:d,cond:100,insul:false,up:{},t:null});lines.push(`Terminada la ${b.floors}ª planta de ${b.name}: ${b.doors} pisos nuevos para alquilar`)}
     if(R()<.55){const pool={};for(const k in EV)if(EV[k].w)pool[k]=EV[k].w;if(due.tuberias)pool.fuga*=3;if(due.ascensor)pool.ascensor*=3;for(let g=0;g<6;g++){const k=wpick(pool);const data=EV[k].make(b);if(data){addEv(k,b,data);break}}}
     b.apps=genApps(b);
-    const av=occ.length?occ.reduce((s,f)=>s+(f.t?f.t.happy:0),0)/occ.length:50;
-    repAdd(clamp((av-50)/25,-1.5,1.5),'ánimo de los vecinos');
+    const occM=occ.filter(mio),av=occM.length?occM.reduce((s,f)=>s+(f.t?f.t.happy:0),0)/occM.length:50;
+    if(occM.length)repAdd(clamp((av-50)/25,-1.5,1.5)*Math.min(1,occM.length/6),'ánimo de los vecinos');
   });
   let hip=0;st.loans.forEach(l=>{const i=l.p*l.r/12,c=Math.min(l.c,l.p+i);exp+=c;hip+=c;l.int+=i;l.p=Math.round((l.p-(c-i))*100)/100;l.n--;{const k=1+infM();if(k!==1){l.p/=k;l.c/=k;l.p0/=k;l.int/=k}}if(l.p<=1){const b=getB(l.b);st.hipPaid=true;lines.push('¡Hipoteca liquidada'+(b?' de '+b.name:'')+'!')}});
   st.loans=st.loans.filter(l=>l.p>1);
@@ -563,7 +617,7 @@ function sim(){
   else{tax=Math.max(0,tax);st.tp=(st.tp||0)+tax}
   exp+=tax;
   ciclo(lines);
-  if(st.m%12===11&&st.y0<2027){const y=YN()+1;if(y===2002)lines.push('Llega el euro: 1 € son 166,386 pesetas. Desde enero todo se paga en euros.');
+  if(st.m%12===11&&st.y0<2027){const y=YN()+1;if(y===2002&&st.money+inc-exp>=0)st.euroOk=1;if(y===2002)lines.push('Llega el euro: 1 € son 166,386 pesetas. Desde enero todo se paga en euros.');
     [...Object.values(AM),...Object.values(FM),...Object.values(PM)].filter(o=>o.y===y).forEach(o=>lines.push(`Novedad de ${y}: ya se puede instalar ${o.n.toLowerCase()}`))}
   if(st.rep<50)repAdd((50-st.rep)*.04,'con el tiempo se olvida');
   st.money+=inc-exp;st.rep=Math.round(st.rep*10)/10;
@@ -655,12 +709,14 @@ function facade(b){
     s+=rc(x0,cy+CH-8,bw,6,pq.suelo?WOOD:PD)+rc(x0,cy+CH-2,bw,2,pq.suelo?'#4a2626':PD3);
     if(pq.rellano)for(let d=0;d<=b.doors;d++){const lx=x0+P+d*CW-(d==b.doors?14:d?7:0);s+=`<g opacity=".3">${disc(lx+7,cy+52,16,'#ffe9a0')}</g>`+rc(lx+2,cy+44,10,4,INK)+rc(lx+4,cy+48,6,10,'#fff3c4')+rc(lx+2,cy+58,10,2,INK)}}
   // pisos
+  const esC=esCom(b);
   b.flats.forEach(f=>{
     const cx0=x0+P+f.door*CW,cy=gy-f.floor*CH,wx=cx0+35,wy=cy+24,ww=100,wh=82,t=f.t,sel=st.ui.f===f.id,up=f.up||{},hf=hsh(f.id),pq=plOf(b,f.floor);
-    let g=`<g class="cell" data-a="sel" data-f="${f.id}" tabindex="0" role="button" aria-label="Piso ${lbl(f)}${t?', '+esc(t.name):', libre'}">`;
+    let g=`<g class="cell" data-a="sel" data-f="${f.id}" tabindex="0" role="button" aria-label="Piso ${lbl(f)}${f.ow?', de otro propietario':''}${t?', '+esc(t.name):', libre'}">`;
     g+=`<rect class="hit" x="${cx0+4}" y="${cy+2}" width="${CW-8}" height="${CH-10}" fill="${sel?'#ffffff':'transparent'}" fill-opacity="${sel?.28:0}" stroke="${sel?'var(--acc)':'none'}" stroke-width="4"/>`;
     // dintel con clave y número del piso
     g+=rc(wx-10,wy-16,ww+20,12,PD)+rc(wx-10,wy-6,ww+20,2,PD3)+rc(wx+ww/2-8,wy-20,16,16,PD)+rc(wx+ww/2-6,wy-18,12,2,'#fff6e0')+rc(wx+ww/2+4,wy-18,4,14,PD2);
+    if(esC&&!f.ow)g+=rc(wx-10,wy-18,30,14,'var(--acc)');
     g+=`<text x="${wx-6}" y="${wy-6}" font-family="monospace" font-size="11" font-weight="700" fill="${INK}">${lbl(f)}</text>`;
     // marco
     const fr=pq.ventanas?'#41a6f6':'#f4f4f4';
@@ -677,7 +733,7 @@ function facade(b){
       if(noiseOf(t)>=2)g+=`<g class="note">${pix(['.XX','.X.','XX.','XX.'],wx-22,wy+20,3,{X:'var(--acc)'})}${pix(['XXX','X.X','X.X','XXX'].map(r=>r),wx+ww+10,wy+10,2,{X:'var(--acc)'})}</g>`;
     }else{
       g+=rc(wx,wy+4,ww,wh-8,'#94b0c2');for(let y=wy+6;y<wy+wh-4;y+=6)g+=rc(wx,y,ww,2,'#6a8298');
-      g+=rc(wx+8,wy+30,ww-16,22,INK)+rc(wx+10,wy+32,ww-20,18,'#d93a14')+`<text x="${wx+ww/2}" y="${wy+46}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#fff">SE ALQUILA</text>`}
+      if(!f.ow)g+=rc(wx+8,wy+30,ww-16,22,INK)+rc(wx+10,wy+32,ww-20,18,'#d93a14')+`<text x="${wx+ww/2}" y="${wy+46}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#fff">SE ALQUILA</text>`}
     // alféizar
     g+=rc(wx-10,wy+wh,ww+20,6,PD)+rc(wx-10,wy+wh+6,ww+20,2,PD3);
     if(t&&(has(t,'manitas')||has(t,'amable'))&&!up.balcon)g+=rc(wx+4,wy+wh-10,14,10,'#b5651d')+disc(wx+11,wy+wh-16,8,'#257a4a')+disc(wx+9,wy+wh-18,5,'#38b764')+rc(wx+6,wy+wh-24,4,4,'#e04060');
@@ -734,6 +790,9 @@ function pPiso(b){
   if(!f)return `<h2>${esc(b.name)}</h2><p class="mut">${sitio(b)}</p><p>Toca una ventana para ver quién vive allí, o un cartel de <b>Se alquila</b> para meter a alguien.</p>
   <ul class="help"><li>El ruido baja: quien vive <b>encima</b> y <b>al lado</b> molesta.</li><li>Inquilinos contentos pagan y se quedan; los descontentos se van.</li><li>La <b>reputación</b> sube con vecinos contentos y trae más candidatos y menos morosos.</li><li>Hay quien prefiere la 1ª planta y quien sueña con un ático: puedes mudarlos.</li><li>Cada vecino vive su propia historia: lo que decides la cambia.</li><li>Gana dinero, compra más edificios y llega a ${eur(GOAL)} de patrimonio.</li></ul>`;
   const m=market(b,f),t=f.t;
+  if(f.ow){const o=f.ow;return `<h2>Piso ${lbl(f)}</h2><p class="mut">${esc(b.name)} · de otro propietario</p>
+    <div class="card"><b>${esc(o.name)}</b><p class="mut" style="margin:4px 0">${o.vive?'Vive aquí':'Lo tiene alquilado'} · ${(CAR[o.car]||CAR.normal).n}</p>${t&&!t.own?`<p style="margin:4px 0">Inquilino: ${esc(t.name)} · ánimo ${t.happy}</p>`:''}${!t?'<p class="mut" style="margin:4px 0">Ahora está vacío.</p>':''}</div>
+    <p class="mut">En la junta tiene un voto. Puedes ofrecerle comprar el piso; si acepta, pasa a ser tuyo${t&&!t.own?' con el inquilino dentro':' vacío'}.</p>${menuPiso(b,f)}`}
   let h=`<h2>Piso ${lbl(f)}</h2><p class="mut">${esc(b.name)} · alquiler de mercado ${eur(m)}</p>
   <div class="row"><span>Estado del piso</span><b>${Math.round(f.cond)} %</b></div>${bar(f.cond,'var(--ink)')}${f.insul||Object.keys(f.up||{}).length?`<div class="chips">${f.insul?'<span class="chip">Insonorizado</span>':''}${Object.keys(f.up||{}).map(k=>`<span class="chip">${FM[k].n}</span>`).join('')}</div>`:''}`;
   if(t){
@@ -751,6 +810,9 @@ function pPiso(b){
 /* el mismo menú para todos los pisos: lo que no se puede hacer sale apagado con el motivo */
 const opt=(ok,a,l,sm,why,c,x,cls)=>btn(a,l,ok?sm:why,ok?c:0,x+(ok?'':' disabled'),cls);
 function menuPiso(b,f){const t=f.t,x=`data-f="${f.id}"`,vac='El piso está vacío';
+  if(f.ow){const opt0=(ok,a,l,sm,why,c,x2,cls)=>opt(false,a,l,sm,'No es tu piso',c,x2,cls);const pr=Math.round(pisoPrice(b,f)*1.15/1000)*1000,ent=Math.round(pr*.3);
+    return `<div class="menu">${[['talk','Hablar con el inquilino'],['fix','Reparar el piso'],['reform','Reforma integral'],['insul','Insonorizar'],['up','Subir alquiler 5 %'],['down','Bajar alquiler 5 %'],['mv','Mudar a otro piso'],['out','Rescindir contrato']].map(([a,l])=>opt0(0,a,l,'','',0,x)).join('')}
+    ${opt(f.ow.no<=st.m,'oferta','Ofrecer comprarlo',`${eur(pr)} · entrada ${eur(ent)} y el resto con hipoteca`,`No quiere vender hasta ${fecha(f.ow.no)}`,ent,x,'pri')}</div>`}
   return `<div class="menu">
   ${opt(t&&t.talked!==st.m,'talk',t?'Hablar con '+esc(first(t)):'Hablar con el inquilino','Gratis · sube algo el ánimo',t?'Ya habéis hablado este mes':vac,0,x)}
   ${opt(f.cond<95,'fix','Reparar el piso','−'+eur(600)+' · +25 % estado','Está en buen estado',600,x)}
@@ -760,8 +822,9 @@ function menuPiso(b,f){const t=f.t,x=`data-f="${f.id}"`,vac='El piso está vací
   ${opt(!!t,'down','Bajar alquiler 5 %',t?`→ ${eur(t.rent*.95)} · ánimo +6`:'',vac,0,x)}
   ${opt(!!t,'mv',st.ui.mv===f.id?'Cancelar mudanza':'Mudar a otro piso',`−${eur(MUD)} · piso libre o intercambio`,vac,0,x)}
   ${opt(!!t,'out','Rescindir contrato',t?`−${eur(t.rent*2)} · reputación −3`:'',vac,t?t.rent*2:0,x,t?'warn':'')}
+  ${opt(misPisos()>1,'vpiso',st.ui.arm==='vpiso'+f.id?'Pulsa otra vez para venderlo':'Vender este piso',`+${eur(pisoPrice(b,f)*.95)}${t?' · el inquilino se queda':''}`,'Es tu único piso',0,x,'warn')}
   </div>`}
-function pMudar(b,f){const q=b.flats.filter(x=>x!==f).sort((x,y)=>!!x.t-!!y.t||x.floor-y.floor||x.door-y.door);
+function pMudar(b,f){const q=b.flats.filter(x=>x!==f&&mio(x)).sort((x,y)=>!!x.t-!!y.t||x.floor-y.floor||x.door-y.door);
   const say=(x,y,t)=>{const d=fit(b,y,t)-fit(b,x,t);return d>0?'le encanta':d<0?'no le gusta':'le da algo de pereza'};
   return `<h3>¿A dónde se muda ${esc(first(f.t))}?</h3><p class="mut">Cada uno conserva su alquiler. Al mudarse se archivan sus quejas por ruido.</p><div class="acts">${q.map(x=>btn('mudar',x.t?`${lbl(x)}: cambiar con ${esc(first(x.t))}`:`${lbl(x)}: libre`,`A ${esc(first(f.t))} ${say(f,x,f.t)}${x.t?` · a ${esc(first(x.t))} ${say(x,f,x.t)}`:''}`,MUD,`data-f="${f.id}" data-g="${x.id}"`,x.t?'':'pri')).join('')}</div>`}
 function pFM(f){
@@ -771,29 +834,31 @@ function pMejoras(b){
   const fl=clamp(st.ui.pl||1,1,b.floors),q=plOf(b,fl),cf=costeF(b),ent=Math.round(cf*.3),full=b.floors>=topeF(b),low=b.cond<50,l=st.loans.find(x=>x.b===b.id),nc=cuota((l?l.p:0)+cf-ent,l?l.r:tipo(),TERM);
   return `<h2>Mejoras</h2><p class="mut">${esc(b.name)}. Las de un piso concreto están al tocar su ventana.</p>
   <h3>Ampliar el edificio</h3><div class="card"><b>Construir la ${b.floors+1}ª planta</b><p class="mut" style="margin:4px 0">${b.work?`En obras: ${b.work.left===1?'queda 1 mes':`quedan ${b.work.left} meses`}.`:full?`Con ${b.floors} plantas has llegado al tope que permite el ayuntamiento.`:`${b.doors} pisos nuevos a estrenar. Son ${OBRA} meses de obras que molestan, sobre todo a la última planta. Tope: ${topeF(b)} plantas.`}</p>
-  ${b.work||full?'':low?'<p class="neg"><b>Antes hay que rehabilitar: el edificio debe estar al 50 %.</b></p>':`<div class="acts">${btn('planta','Al contado','−'+eur(cf),cf,'data-m="cash"','pri')}${btn('planta',l?'Ampliando la hipoteca':'Con hipoteca',`−${eur(ent)} ahora · cuota ${l?eur(l.c)+' → ':''}${eur(nc)}, a 20 años`,ent,'data-m="loan"')}</div>`}</div>
+  ${b.work||full?'':esCom(b)&&!manda(b,'planta')?`<p class="mut"><b>Hace falta tener tres quintos de los pisos</b> (tienes el ${Math.round(sh(b)*100)} %). Las plantas nuevas serían tuyas.</p>`:low?'<p class="neg"><b>Antes hay que rehabilitar: el edificio debe estar al 50 %.</b></p>':`<div class="acts">${btn('planta','Al contado','−'+eur(cf),cf,'data-m="cash"','pri')}${btn('planta',l?'Ampliando la hipoteca':'Con hipoteca',`−${eur(ent)} ahora · cuota ${l?eur(l.c)+' → ':''}${eur(nc)}, a 20 años`,ent,'data-m="loan"')}</div>`}</div>
   <h3>Por planta</h3><div class="stabs" style="margin:6px 0">${Array.from({length:b.floors},(_,i)=>`<button data-a="verpl" data-n="${i+1}" aria-pressed="${fl===i+1}">${i+1}ª</button>`).join('')}</div>
-  ${Object.entries(PM).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${q[k]?'<span class="chip">Hecho</span>':hay(a)?'':`<span class="chip">Llega en ${a.y}</span>`}<p class="mut" style="margin:4px 0">${a.d}</p>${q[k]||!hay(a)?'':btn('pup',`Hacer en la ${fl}ª planta`,'−'+eur(a.c*b.doors),a.c*b.doors,`data-n="${fl}" data-k="${k}"`)}</div>`).join('')}
-  <h3>De todo el edificio</h3>${Object.entries(AM).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${b.amen[k]?'<span class="chip">Instalado</span>':hay(a)?'':`<span class="chip">Llega en ${a.y}</span>`}<p class="mut" style="margin:4px 0">${a.d} Mantenimiento ${eur(a.m)}/mes.</p>${b.amen[k]||!hay(a)?'':btn('amen','Instalar',`−${eur(a.c(b))}`,a.c(b),`data-k="${k}"`)}</div>`).join('')}`}
+  ${Object.entries(PM).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${q[k]?'<span class="chip">Hecho</span>':hay(a)?'':`<span class="chip">Llega en ${a.y}</span>`}<p class="mut" style="margin:4px 0">${a.d}</p>${q[k]||!hay(a)?'':bCom(b,k,'pup',`Hacer en la ${fl}ª planta`,a.c*b.doors,`data-n="${fl}" data-k="${k}"`)}</div>`).join('')}
+  <h3>De todo el edificio</h3>${Object.entries(AM).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${b.amen[k]?'<span class="chip">Instalado</span>':hay(a)?'':`<span class="chip">Llega en ${a.y}</span>`}<p class="mut" style="margin:4px 0">${a.d} Mantenimiento ${eur(a.m)}/mes.</p>${b.amen[k]||!hay(a)?'':bCom(b,k,'amen','Instalar',a.c(b),`data-k="${k}"`)}</div>`).join('')}`}
 function appCards(b,flats){
   if(!b.apps.length)return '<p class="mut">Nadie más este mes. Vuelve el mes que viene.</p>';
   return b.apps.map((a,i)=>`<div class="card"><div class="hd">${avatar(a)}<div><b>${esc(a.name)}</b><br><span class="mut">Ofrece el ${Math.round(a.k*100)} % del precio de mercado · contrato de ${a.years} año${a.years>1?'s':''}</span></div></div>${chips(a.seen)}${a.pref?`<div class="chips"><span class="chip">${PREF[a.pref]}</span></div>`:''}
     <div class="acts">${flats.map(f=>btn('rent',flats.length>1?'Al '+lbl(f):'Alquilar aquí',eur(Math.round(market(b,f)*a.k/5)*5)+' al mes'+(fit(b,f,a)>0?' · la planta que quiere':fit(b,f,a)<0?' · no es su planta':''),0,`data-i="${i}" data-f="${f.id}"`,'pri')).join('')}</div></div>`).join('')+`<p class="mut">Todos dejan un mes de fianza. Con más reputación vienen más candidatos y ves mejor sus defectos.</p>`}
-function pCand(b){const e=b.flats.filter(f=>!f.t);
+function pCand(b){const e=b.flats.filter(f=>!f.t&&mio(f));
   return `<h2>Candidatos</h2><p class="mut">${e.length?`${e.length} piso${e.length>1?'s':''} libre${e.length>1?'s':''} en ${esc(b.name)}`:'No tienes pisos libres en este edificio.'}</p>`+(e.length?appCards(b,e):'')}
 function pEdif(b){
-  const occ=b.flats.filter(f=>f.t),inc=occ.reduce((s,f)=>s+f.t.rent,0),up=upkeep(b),av=occ.length?Math.round(occ.reduce((s,f)=>s+f.t.happy,0)/occ.length):0,loan=st.loans.find(l=>l.b===b.id),debt=debtOf(b.id);
+  const occ=b.flats.filter(f=>f.t&&mio(f)),inc=occ.reduce((s,f)=>s+f.t.rent,0),up=Math.round(upkeep(b)*sh(b)),com=esCom(b),av=occ.length?Math.round(occ.reduce((s,f)=>s+f.t.happy,0)/occ.length):0,loan=st.loans.find(l=>l.b===b.id),debt=debtOf(b.id);
   return `<h2>${esc(b.name)}</h2><p class="mut">${sitio(b)} · ${b.floors} plantas · ${b.flats.length} pisos · construido en ${b.built} (${YN()-b.built} años)</p>
   <div class="row"><span>Estado del edificio</span><b>${Math.round(b.cond)} %</b></div>${bar(b.cond,'var(--ink)')}
-  <div class="row"><span>Ocupación</span><b>${occ.length} / ${b.flats.length}</b></div>
+  ${com?`<div class="card"><b>Comunidad de propietarios</b><p class="mut" style="margin:4px 0">Tienes ${misF(b).length} de ${b.flats.length} pisos (${Math.round(sh(b)*100)} % de los votos). Pagas tu parte de los gastos y de las obras comunes. Con mayoría decides tú; si no, vota la junta.</p>${bar(sh(b)*100,'var(--acc)')}
+    <ul class="help">${b.flats.slice().sort((x,y)=>y.floor-x.floor||x.door-y.door).map(f=>`<li><b>${lbl(f)}</b> · ${f.ow?`${esc(f.ow.name)}, ${f.ow.vive?'vive aquí':'lo alquila'} · ${(CAR[f.ow.car]||CAR.normal).n.toLowerCase()}`:'tuyo'}</li>`).join('')}</ul></div>`:''}
+  <div class="row"><span>${com?'Tus pisos ocupados':'Ocupación'}</span><b>${occ.length} / ${misF(b).length}</b></div>
   <div class="row"><span>Ánimo medio</span><b style="color:${moodCol(av)}">${av}</b></div>
   <div class="row"><span>Alquileres al mes</span><b class="pos">${eur(inc)}</b></div>
-  <div class="row"><span>Gastos al mes</span><b class="neg">${eur(up)}</b></div>
+  <div class="row"><span>${com?'Cuota de comunidad':'Gastos al mes'}</span><b class="neg">${eur(up)}</b></div>
   ${loan?`<div class="row"><span>Cuota de la hipoteca</span><b class="neg">${eur(loan.c)}</b></div>`:''}
-  <div class="row"><span>Valor de venta</span><b>${eur(value(b))}</b></div>
+  <div class="row"><span>${com?'Valor de tus pisos':'Valor de venta'}</span><b>${eur(value(b)*sh(b))}</b></div>
   ${pMant(b)}
   ${loan?pLoan(loan):''}
-  <h3>Vender</h3><div class="acts">${b.work?'<p class="mut">No puedes venderlo hasta que acaben las obras.</p>':st.buildings.length>1?btn('sell',st.ui.arm==='sell'?'Pulsa otra vez para vender':'Vender el edificio',`+${eur(value(b)*.95-debt)} netos${debt?', tras cancelar la hipoteca':''}`,0,'','warn'):'<p class="mut">No puedes vender tu único edificio.</p>'}</div>`}
+  <h3>Vender</h3><div class="acts">${b.work?'<p class="mut">No puedes venderlo hasta que acaben las obras.</p>':st.buildings.length>1?btn('sell',st.ui.arm==='sell'?'Pulsa otra vez para vender':com?'Vender todos tus pisos aquí':'Vender el edificio',`+${eur(value(b)*sh(b)*.95-debt)} netos${debt?', tras cancelar la hipoteca':''}`,0,'','warn'):'<p class="mut">No puedes vender tu único edificio.</p>'}</div>`}
 function pLoan(l){
   const mode=st.ui.am||'cuota',paid=100*(1-l.p/l.p0);
   const prev=x=>{if(x>=l.p)return 'la liquidas';const t={...l};amort(t,x,mode);return mode==='plazo'?`plazo → ${plazo(t.n)}`:`cuota → ${eur(t.c)}`};
@@ -811,32 +876,36 @@ function pAvisos(){
   const ev=st.inbox.filter(evOk);
   if(!ev.length)return `<h2>Avisos</h2><p>Todo tranquilo. Si no decides un aviso antes de pasar de mes, se aplica la opción más pasiva.</p>`;
   return `<h2>Avisos</h2><p class="mut">Si no decides, al pasar de mes se aplica la opción más pasiva.</p>`+ev.map(e=>{const b=getB(e.bid),d=EV[e.type],c=e.type==='story'?sctx(b,S(e)):null;
-    return `<div class="card ev">${c?`<div class="hd">${avatar(c.t,44)}${c.o?avatar(c.o.t,44):''}</div>`:''}<b>${typeof d.title==='function'?d.title(e,b):d.title}</b> · <span class="mut">${esc(b.name)}</span><p style="margin:6px 0">${esc(d.text(e,b))}</p><div class="acts">${d.opts(b,e).map((o,i)=>btn('ev',o[0],[o[1]>0?'−'+eur(o[1]):o[1]<0?'+'+eur(-o[1]):'',esc(pistas(e,b)[i]||'')].filter(Boolean).join(' · '),o[1],`data-id="${e.id}" data-o="${i}"`,i==0?'pri':'')).join('')}</div></div>`}).join('')}
+    return `<div class="card ev">${c?`<div class="hd">${avatar(c.t,44)}${c.o?avatar(c.o.t,44):''}</div>`:''}<b>${typeof d.title==='function'?d.title(e,b):d.title}</b> · <span class="mut">${esc(b.name)}</span><p style="margin:6px 0">${esc(d.text(e,b))}</p><div class="acts">${d.opts(b,e).map((o,i)=>{const c=evCost(e,b,o[1]);return btn('ev',o[0],[c>0?'−'+eur(c)+(c!==o[1]?' (tu parte)':''):c<0?'+'+eur(-c):'',esc(pistas(e,b)[i]||'')].filter(Boolean).join(' · '),c,`data-id="${e.id}" data-o="${i}"`,i==0?'pri':'')}).join('')}</div></div>`}).join('')}
 function pMant(b){if(!b.el)return '';const ks=Object.keys(EL).filter(k=>elOn(b,k)),tot=ks.filter(k=>elDue(b,k)).reduce((s,k)=>s+EL[k].c(b),0);
   return `<h3>Mantenimiento</h3><p class="mut">Cada parte del edificio tiene una vida útil. Renovarla a tiempo sale más barato que ir arreglando averías.</p>`+ks.map(k=>{const e=EL[k],a=elAge(b,k),q=e.v-a;
-    return `<div class="card"><b>${e.n}</b> ${q<=0?'<span class="chip neg">Toca ya</span>':q<=2?'<span class="chip">Toca pronto</span>':''}<p class="mut" style="margin:4px 0">Cada ${e.v} años · última vez en ${b.el[k]} (hace ${a} año${a===1?'':'s'}) · ${q<=0?e.mal:`toca en ${q} año${q===1?'':'s'}`}</p>${q<=2?btn('renov','Hacerlo ahora','−'+eur(e.c(b)),e.c(b),`data-k="${k}"`):''}</div>`}).join('')+
-    (tot&&ks.filter(k=>elDue(b,k)).length>1?`<div class="acts">${btn('renovtodo','Hacer todo lo que toca','−'+eur(tot),tot,'','pri')}</div>`:'')}
+    return `<div class="card"><b>${e.n}</b> ${q<=0?'<span class="chip neg">Toca ya</span>':q<=2?'<span class="chip">Toca pronto</span>':''}<p class="mut" style="margin:4px 0">Cada ${e.v} años · última vez en ${b.el[k]} (hace ${a} año${a===1?'':'s'}) · ${q<=0?e.mal:`toca en ${q} año${q===1?'':'s'}`}</p>${q<=2?bCom(b,k,'renov','Hacerlo ahora',e.c(b),`data-k="${k}"`):''}</div>`}).join('')+
+    (!esCom(b)&&tot&&ks.filter(k=>elDue(b,k)).length>1?`<div class="acts">${btn('renovtodo','Hacer todo lo que toca','−'+eur(tot),tot,'','pri')}</div>`:'')}
+function cardPiso(o,i){const b=o.bid?getB(o.bid):null,ent=Math.round(o.price*.3),cu=cuota(o.price-ent,tipo(),TERM);
+  return `<div class="card"><b>Piso ${b?lbl(F(b,o.fid)):o.fl} en ${esc(o.name)}</b> <span class="chip">Piso suelto</span><p class="mut" style="margin:2px 0 6px">${sitio(o)} · ${b?`ya tienes ${misF(b).length} de ${b.flats.length} pisos aquí`:`${o.floors} plantas × ${o.doors} puertas · de ${o.built} · ${o.vacio?'vacío':'con inquilino'} · comunidad de propietarios`}</p>
+  <div class="row"><span>Precio</span><b>${eur(o.price)}</b></div>
+  <div class="acts">${btn('buy','Al contado','−'+eur(o.price),o.price,`data-i="${i}" data-m="cash"`,'pri')}${btn('buy','Con hipoteca',`−${eur(ent)} y ${eur(cu)}/mes`,ent,`data-i="${i}" data-m="loan"`)}</div></div>`}
 function pComprar(){
-  return `<h2>Comprar edificio</h2><p class="mut">Nuevas ofertas cada 3 meses. Con hipoteca pagas el 30 % de entrada y el resto al ${pct(tipo())} a 20 años.</p>`+st.market.map((o,i)=>{const ent=Math.round(o.price*.3),cu=cuota(o.price-ent,tipo(),TERM);
+  return `<h2>Comprar pisos y edificios</h2><p class="mut">Nuevas ofertas cada 3 meses. Con hipoteca pagas el 30 % de entrada y el resto al ${pct(tipo())} a 20 años. Un piso suelto te hace miembro de la comunidad de propietarios: compra más pisos del mismo edificio para tener mayoría o quedártelo entero.</p>`+st.market.map((o,i)=>{if(o.piso)return cardPiso(o,i);const ent=Math.round(o.price*.3),cu=cuota(o.price-ent,tipo(),TERM);
     return `<div class="card"><b>${esc(o.name)}</b><p class="mut" style="margin:2px 0 6px">${sitio(o)} · ${o.floors} plantas × ${o.doors} puertas · de ${o.built} · ${Math.round(o.occ*100)} % ocupado aprox.</p>
     <div class="row"><span>Estado</span><b>${o.cond} %</b></div>${bar(o.cond,'var(--ink)')}<div class="row"><span>Precio</span><b>${eur(o.price)}</b></div>
     <div class="acts">${btn('buy','Al contado','−'+eur(o.price),o.price,`data-i="${i}" data-m="cash"`,'pri')}${btn('buy','Con hipoteca',`−${eur(ent)} y ${eur(cu)}/mes`,ent,`data-i="${i}" data-m="loan"`)}</div></div>`}).join('')}
 
 function render(){
   document.body.classList.toggle('eligiendo',!!st.choices);
-  if(st.choices){document.getElementById('elegir').innerHTML=pElegir();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}return}
+  if(st.choices){document.getElementById('modal').innerHTML='';document.getElementById('elegir').innerHTML=pElegir();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}return}
   document.getElementById('elegir').innerHTML='';
   checkRetos();
   const b=B(),w=wealth(),last=st.log[0];
   document.getElementById('stats').innerHTML=[[eur(st.money),'en caja'],[fecha(st.m),'mes en curso'],[Math.round(st.rep),'reputación'],[eur(w),'patrimonio neto'],debtOf()?[eur(debtOf()),'hipotecas']:null,st.cyc?[st.cyc.k==='crisis'?'Crisis':'Auge','mercado']:null,last?[(last.inc-last.exp>=0?'+':'')+eur(last.inc-last.exp),'mes pasado']:null].filter(Boolean).map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
-  document.getElementById('btabs').innerHTML=st.buildings.map((x,i)=>`<button data-a="bld" data-i="${i}" aria-pressed="${i===st.ui.b&&!['comprar','nov','retos'].includes(st.ui.tab)}">${esc(x.name)}</button>`).join('')+`<button class="buy" data-a="tab" data-t="comprar" aria-pressed="${st.ui.tab==='comprar'}">+ Comprar edificio</button><button data-a="tab" data-t="retos" aria-pressed="${st.ui.tab==='retos'}">Retos ${Object.keys(st.retos||{}).length}/${RETOS.length}</button><button data-a="tab" data-t="nov" aria-pressed="${st.ui.tab==='nov'}">Novedades${noLeidas()?`<span class="badge">${noLeidas()}</span>`:''}</button>`;
+  document.getElementById('btabs').innerHTML=st.buildings.map((x,i)=>`<button data-a="bld" data-i="${i}" aria-pressed="${i===st.ui.b&&!['comprar','nov','retos'].includes(st.ui.tab)}">${esc(x.name)}</button>`).join('')+`<button class="buy" data-a="tab" data-t="comprar" aria-pressed="${st.ui.tab==='comprar'}">+ Comprar</button><button data-a="tab" data-t="retos" aria-pressed="${st.ui.tab==='retos'}">Retos ${Object.keys(st.retos||{}).length}/${RETOS.length}</button><button data-a="tab" data-t="nov" aria-pressed="${st.ui.tab==='nov'}">Novedades${noLeidas()?`<span class="badge">${noLeidas()}</span>`:''}</button>`;
   const occ=b.flats.filter(f=>f.t).length;
-  document.getElementById('stage').innerHTML=`<div class="cap"><b>${esc(b.name)}</b>${sitio(b)} · ${occ}/${b.flats.length} ocupados</div>`+facade(b);
-  const n=st.inbox.filter(evOk).length,free=b.flats.filter(f=>!f.t).length;
+  document.getElementById('stage').innerHTML=`<div class="cap"><b>${esc(b.name)}</b>${sitio(b)} · ${esCom(b)?`tienes ${misF(b).length} de ${b.flats.length} pisos`:`${occ}/${b.flats.length} ocupados`}</div>`+facade(b);
+  const n=st.inbox.filter(evOk).length,free=b.flats.filter(f=>!f.t&&mio(f)).length;
   const tabs=[['piso','Piso'],['cand','Candidatos'+(free?`<span class="badge">${free}</span>`:'')],['edif','Edificio'],['mej','Mejoras'],['avisos','Avisos'+(n?`<span class="badge">${n}</span>`:'')]];
   const body={piso:pPiso,cand:pCand,edif:pEdif,mej:pMejoras,avisos:pAvisos,comprar:pComprar,nov:pNov,retos:pRetos}[st.ui.tab](b);
   document.getElementById('side').innerHTML=`<div class="stabs">${tabs.map(([k,l])=>`<button data-a="tab" data-t="${k}" aria-pressed="${st.ui.tab===k}">${l}</button>`).join('')}</div>`+body;
-  document.getElementById('log').innerHTML=`<h2>Diario de la comunidad</h2><div class="logs">${st.log.length?st.log.map(l=>`<div class="card"><b>${fecha(l.m)}</b><div class="money"><span class="pos">+${eur(l.inc)}</span><span class="neg">−${eur(l.exp)}</span></div>${l.hip||l.gest?`<span class="mut">de los gastos: ${[l.hip?eur(l.hip)+' de hipoteca':'',l.gest?eur(l.gest)+' de gestoría':''].filter(Boolean).join(', ')}</span>`:''}${repLine(l)}<ul>${l.lines.length?l.lines.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Un mes sin sobresaltos.</li>'}</ul></div>`).join(''):`<div class="card">Acabas de comprar tu primer edificio, ${esc(st.buildings[0].name)}, por ${eur(st.first.price)}. Pusiste ${eur(st.first.price-st.first.loan)} de entrada y el banco te prestó ${eur(st.first.loan)} al ${pct(st.first.r||RATE)} a 20 años: ${eur(cuota(st.first.loan,st.first.r||RATE,TERM))} al mes. Llena los pisos vacíos para cubrir la cuota, vigila el ruido y pulsa <b>Pasar mes</b>.</div>`}</div>
+  document.getElementById('log').innerHTML=`<h2>Diario de la comunidad</h2><div class="logs">${st.log.length?st.log.map(l=>`<div class="card"><b>${fecha(l.m)}</b><div class="money"><span class="pos">+${eur(l.inc)}</span><span class="neg">−${eur(l.exp)}</span></div>${l.hip||l.gest?`<span class="mut">de los gastos: ${[l.hip?eur(l.hip)+' de hipoteca':'',l.gest?eur(l.gest)+' de gestoría':''].filter(Boolean).join(', ')}</span>`:''}${repLine(l)}<ul>${l.lines.length?l.lines.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Un mes sin sobresaltos.</li>'}</ul></div>`).join(''):`<div class="card">Acabas de comprar ${esCom(st.buildings[0])?`tu primer piso, en ${esc(st.buildings[0].name)}`:`tu primer edificio, ${esc(st.buildings[0].name)}`}, por ${eur(st.first.price)}. Pusiste ${eur(st.first.price-st.first.loan)} de entrada y el banco te prestó ${eur(st.first.loan)} al ${pct(st.first.r||RATE)} a 20 años: ${eur(cuota(st.first.loan,st.first.r||RATE,TERM))} al mes. Llena los pisos vacíos para cubrir la cuota, vigila el ruido y pulsa <b>Pasar mes</b>.</div>`}</div>
   <div class="acts">${btn('reset',st.ui.arm==='reset'?'Pulsa otra vez: se borra la partida':'Nueva partida','',0,'','warn')}</div>`;
   document.getElementById('modal').innerHTML=st.modal?`<div class="over"><div>${st.modal==='win'?`<h2>¡Imperio vecinal!</h2><p>Has superado ${eur(GOAL)} de patrimonio en ${st.m} meses, con ${st.buildings.length} edificio${st.buildings.length>1?'s':''}. Puedes seguir jugando.</p>`:`<h2>El banco dice basta</h2><p>Tu descubierto ha pasado de ${eur(20000)}. Has aguantado ${st.m} meses.</p>`}<div class="acts">${st.modal==='win'?btn('close','Seguir jugando','',0,'','pri'):''}${btn('newgame','Nueva partida','',0,'',st.modal==='win'?'':'pri')}</div></div></div>`:'';
   document.getElementById('next').disabled=!!st.over;
@@ -861,26 +930,34 @@ function act(a,d){
     case 'down':t.rent=Math.round(t.rent*.95/5)*5;mood([f],6);break;
     case 'out':if(pay(t.rent*2)){const z=salida(f);st.money+=z.x;toast(t.name+' deja el piso. '+z.txt);repAdd(-3,'contrato rescindido')}break;
     case 'reform':if(pay(2800))f.cond=100;break;
-    case 'rent':{const p=b.apps[+d.i];if(p&&f&&!f.t){p.rent=Math.round(market(b,f)*p.k/5)*5;p.happy=clamp(p.happy+(f.cond-55)/5,20,90);f.t=p;fianza(f);p.end=st.m+12*(p.years||3);b.apps.splice(+d.i,1);st.ui.f=f.id;st.ui.tab='piso';toast(p.name+' entra a vivir en el '+lbl(f))}break}
+    case 'rent':{const p=b.apps[+d.i];if(p&&f&&!f.t&&mio(f)){p.rent=Math.round(market(b,f)*p.k/5)*5;p.happy=clamp(p.happy+(f.cond-55)/5,20,90);f.t=p;fianza(f);p.end=st.m+12*(p.years||3);b.apps.splice(+d.i,1);st.ui.f=f.id;st.ui.tab='piso';toast(p.name+' entra a vivir en el '+lbl(f))}break}
     case 'mv':st.ui.mv=st.ui.mv===d.f?null:d.f;break;
     case 'mudar':{const g=F(b,d.g);if(t&&g&&g!==f&&pay(MUD)){const n=first(t),o=g.t&&first(g.t);mudar(b,f,g);st.ui.mv=null;st.ui.f=g.id;toast(o?`${n} y ${o} se cambian el piso`:`${n} se muda al ${lbl(g)}`)}break}
     case 'fup':{const u=FM[d.k];if(f&&hay(u)&&!(f.up||{})[d.k]&&pay(u.c)){(f.up=f.up||{})[d.k]=true;mood([f],6);toast(`${u.n} en el ${lbl(f)}`)}break}
     case 'verpl':st.ui.pl=+d.n;st.ui.tab='mej';break;
-    case 'pup':{const u=PM[d.k],n=+d.n;if(hay(u)&&!plOf(b,n)[d.k]&&pay(u.c*b.doors)){b.pl=b.pl||{};(b.pl[n]=b.pl[n]||{})[d.k]=true;mood(b.flats.filter(x=>x.floor===n),4);toast(`${u.n} en la ${n}ª planta`)}break}
-    case 'planta':{if(b.work||b.floors>=topeF(b)||b.cond<50)break;const c=costeF(b),e=d.m==='cash'?c:Math.round(c*.3);if(pay(e)){if(c>e){const l=st.loans.find(x=>x.b===b.id);if(l){l.p+=c-e;l.p0+=c-e;l.n=TERM;l.c=cuota(l.p,l.r,TERM)}else st.loans.push(newLoan(b.id,c-e))}b.work={left:OBRA,cost:c};toast('Empiezan las obras en '+b.name)}break}
-    case 'amen':{const c=AM[d.k].c(b);if(hay(AM[d.k])&&!b.amen[d.k]&&pay(c)){b.amen[d.k]=true;if(d.k==='ascensor'&&b.el)b.el.ascensor=YN();mood(b.flats,4);toast(AM[d.k].n+' en marcha')}break}
-    case 'rehab':if(pay(b.flats.length*700)){b.cond=clamp(b.cond+35,0,100);mood(b.flats,4);if(b.el)b.el.fachada=YN()}break;
-    case 'renov':case 'renovtodo':{const ks=a==='renov'?[d.k]:Object.keys(EL).filter(k=>elDue(b,k));const c=ks.reduce((s,k)=>s+EL[k].c(b),0);if(!ks.length||!b.el||!pay(c))break;
-      ks.forEach(k=>{b.el[k]=YN();if(k==='fachada')b.cond=clamp(b.cond+35,0,100);if(k==='escalera'){b.cond=clamp(b.cond+4,0,100);mood(b.flats,3)}if(k==='cubierta')b.flats.forEach(f=>{if(f.floor===b.floors)f.cond=clamp(f.cond+10,0,100)})});
-      toast(ks.length>1?`Hecho: ${ks.length} trabajos de mantenimiento en ${b.name}`:`Hecho: ${EL[ks[0]].n.toLowerCase()}`);break}
-    case 'sell':if(arm!=='sell'){st.ui.arm='sell';break}{st.money+=value(b)*.95-debtOf(b.id);st.loans=st.loans.filter(x=>x.b!==b.id);st.inbox=st.inbox.filter(e=>e.bid!==b.id);st.stories=st.stories.filter(x=>x.bid!==b.id);toast('Vendido '+b.name);st.buildings.splice(st.ui.b,1);st.ui.b=0;st.ui.f=null}break;
-    case 'buy':{const o=st.market[+d.i];const ent=d.m==='cash'?o.price:Math.round(o.price*.3);if(pay(ent)){const nb=makeB(o);st.buildings.push(nb);if(d.m==='loan')st.loans.push(newLoan(nb.id,o.price-ent));st.market.splice(+d.i,1);st.ui.b=st.buildings.length-1;st.ui.f=null;st.ui.tab='edif';toast('¡Nuevo edificio: '+o.name+'!')}break}
-    case 'ev':{const e=st.inbox.find(x=>x.id===d.id);if(e){const c=EV[e.type].opts(getB(e.bid),e)[+d.o][1];if(c>0&&st.money<c){toast('No hay dinero suficiente');break}pendingNotes=[];resolve(e,+d.o)}break}
+    case 'pup':{const u=PM[d.k],n=+d.n;if(hay(u)&&!plOf(b,n)[d.k])obraComun(b,d.k,u.c*b.doors,()=>{b.pl=b.pl||{};(b.pl[n]=b.pl[n]||{})[d.k]=true;mood(b.flats.filter(x=>x.floor===n),4);if(!esCom(b))toast(`${u.n} en la ${n}ª planta`)});break}
+    case 'planta':{if(b.work||b.floors>=topeF(b)||b.cond<50||(esCom(b)&&!manda(b,'planta')))break;const c=costeF(b),e=d.m==='cash'?c:Math.round(c*.3);if(pay(e)){if(c>e){const l=st.loans.find(x=>x.b===b.id);if(l){l.p+=c-e;l.p0+=c-e;l.n=TERM;l.c=cuota(l.p,l.r,TERM)}else st.loans.push(newLoan(b.id,c-e))}b.work={left:OBRA,cost:c};toast('Empiezan las obras en '+b.name)}break}
+    case 'amen':{const c=AM[d.k].c(b);if(hay(AM[d.k])&&!b.amen[d.k])obraComun(b,d.k,c,()=>{aplicarK(b,d.k);if(!esCom(b))toast(AM[d.k].n+' en marcha')});break}
+    case 'rehab':obraComun(b,'rehab',b.flats.length*700,()=>aplicarK(b,'rehab'));break;
+    case 'renov':if(b.el&&EL[d.k])obraComun(b,d.k,EL[d.k].c(b),()=>{renovar(b,d.k);if(!esCom(b))toast('Hecho: '+EL[d.k].n.toLowerCase())});break;
+    case 'renovtodo':{const ks=Object.keys(EL).filter(k=>elDue(b,k)),c=ks.reduce((s,k)=>s+EL[k].c(b),0);if(!ks.length||!b.el||esCom(b)||!pay(c))break;ks.forEach(k=>renovar(b,k));toast(`Hecho: ${ks.length} trabajos de mantenimiento en ${b.name}`);break}
+    case 'oferta':{if(!f||!f.ow||f.ow.no>st.m)break;const pr=Math.round(pisoPrice(b,f)*1.15/1000)*1000;const c=CAR[f.ow.car]||CAR.normal,acepta=R()<clamp(.4+(f.ow.car==='inversor'?.15:f.ow.car==='mayor'?-.1:f.ow.car==='contra'?-.2:0)+(f.ow.vive?-.1:0),.1,.8);
+      if(!acepta){f.ow.no=st.m+6;toast(`${f.ow.name} no quiere vender por ahora`);break}const nom=f.ow.name;if(comprarPiso(b,f,pr,true))toast(`${nom} acepta: el ${lbl(f)} es tuyo`);break}
+    case 'vpiso':{if(!f||f.ow||misPisos()<=1)break;if(arm!=='vpiso'+f.id){st.ui.arm='vpiso'+f.id;break}const pr=pisoPrice(b,f)*.95,l=st.loans.find(x=>x.b===b.id),n=misF(b).length;st.money+=pr;
+      if(l){const x=Math.min(l.p,n>1?l.p/n:l.p);st.money-=x;amort(l,x,'cuota');if(!l.p)st.loans=st.loans.filter(y=>y!==l)}
+      f.ow=genOwner();f.ow.vive=false;if(f.t){f.t.end=1e9}b.wasCom=1;st.ui.f=null;toast(`Vendido el ${lbl(f)} de ${b.name}`);
+      if(!misF(b).length){st.loans=st.loans.filter(x=>x.b!==b.id);st.inbox=st.inbox.filter(e=>e.bid!==b.id);st.stories=st.stories.filter(x=>x.bid!==b.id);st.buildings.splice(st.ui.b,1);st.ui.b=0}break}
+    case 'sell':if(arm!=='sell'){st.ui.arm='sell';break}{st.money+=value(b)*sh(b)*.95-debtOf(b.id);st.loans=st.loans.filter(x=>x.b!==b.id);st.inbox=st.inbox.filter(e=>e.bid!==b.id);st.stories=st.stories.filter(x=>x.bid!==b.id);toast('Vendido '+b.name);st.buildings.splice(st.ui.b,1);st.ui.b=0;st.ui.f=null}break;
+    case 'buy':{const o=st.market[+d.i];if(!o)break;if(o.piso){const lo=d.m==='loan';if(o.bid){const ob=getB(o.bid),of=ob&&F(ob,o.fid);if(!of||!of.ow)break;if(comprarPiso(ob,of,o.price,lo)){st.market.splice(+d.i,1);st.ui.b=st.buildings.indexOf(ob);st.ui.f=of.id;st.ui.tab='piso';toast('Compras el '+lbl(of)+' de '+ob.name)}break}
+      const ent=lo?Math.round(o.price*.3):o.price;if(st.money<ent){toast('No hay dinero suficiente');break}const nb=o.seed;const nf=nb.flats.find(x=>lbl(x)===o.fl);comunidad(nb,[nf]);st.money-=ent;st.buildings.push(nb);if(lo)st.loans.push(newLoan(nb.id,o.price-ent));st.market.splice(+d.i,1);st.ui.b=st.buildings.length-1;st.ui.f=nf.id;st.ui.tab='piso';toast('¡Tu piso en '+o.name+'!');break}
+      const ent=d.m==='cash'?o.price:Math.round(o.price*.3);if(pay(ent)){const nb=makeB(o);st.buildings.push(nb);if(d.m==='loan')st.loans.push(newLoan(nb.id,o.price-ent));st.market.splice(+d.i,1);st.ui.b=st.buildings.length-1;st.ui.f=null;st.ui.tab='edif';toast('¡Nuevo edificio: '+o.name+'!')}break}
+    case 'ev':{const e=st.inbox.find(x=>x.id===d.id);if(e){const c=evCost(e,getB(e.bid),EV[e.type].opts(getB(e.bid),e)[+d.o][1]);if(c>0&&st.money<c){toast('No hay dinero suficiente');break}pendingNotes=[];resolve(e,+d.o)}break}
     case 'amode':st.ui.am=d.m;break;
     case 'amort':{const l=st.loans.find(x=>x.b===b.id);if(!l)break;const x=Math.min(+d.x||l.p,l.p);if(pay(x)){const c0=l.c,n0=l.n;amort(l,x,st.ui.am||'cuota');if(!l.p){st.hipPaid=true;st.loans=st.loans.filter(y=>y!==l);toast('¡Hipoteca cancelada!')}else toast(st.ui.am==='plazo'?`Plazo: ${plazo(n0)} → ${plazo(l.n)}`:`Cuota: ${eur(c0)} → ${eur(l.c)}`)}break}
     case 'reset':if(arm!=='reset'){st.ui.arm='reset';break}newGame();break;
     case 'newgame':newGame();break;
-    case 'elegir':{const nb=st.choices[+d.i];if(!nb)break;const q=deal(nb);delete nb.pitch;st.buildings=[nb];st.loans=[newLoan(nb.id,q.loan)];st.first={price:q.price,loan:q.loan,r:tipo()};st.money=q.cash;st.choices=null;st.ui={b:0,f:null,tab:'piso',arm:null};scrollTo(0,0);toast('¡Ya tienes tu primer edificio!');break}
+    case 'modo':if(st.choices)st.modo=d.m;break;
+    case 'elegir':{const nb=st.choices[+d.i];if(!nb)break;let q=deal(nb);if(st.modo!=='edificio'){const p=dealPiso(nb);comunidad(nb,[p.f]);q=p}delete nb.pitch;st.buildings=[nb];st.loans=[newLoan(nb.id,q.loan)];st.first={price:q.price,loan:q.loan,r:tipo()};st.money=q.cash;st.choices=null;st.ui={b:0,f:null,tab:'piso',arm:null};scrollTo(0,0);toast('¡Ya tienes tu primer edificio!');break}
     case 'close':st.modal=null;break;
     case 'anio':if(st.choices&&[1970,1990].includes(+d.y)){st.y0=+d.y;st.choices=INICIOS();st.market=genMarket()}break;
     case 'fast':{const n=+d.n||3;let k=0;for(;k<n&&!st.over;k++){sim();if(st.modal||st.inbox.some(e=>IMPORT.includes(e.type)&&evOk(e)))break}if(k<n-1&&!st.over&&!st.modal)toast(`Parado en ${fecha(st.m)}: hay avisos importantes`);break}
@@ -889,6 +966,7 @@ function act(a,d){
 }
 /* novedades: añadir una entrada nueva arriba en cada versión que se suba */
 const NOV=[
+  {n:13,f:'20 de diciembre de 2026',t:'Pisos sueltos y comunidad de propietarios',l:['Puedes empezar con un solo piso o con un edificio entero.','Con un piso entras en una comunidad de propietarios: pagas tu parte de los gastos y de las obras comunes, y en la junta cada piso es un voto.','Hay obras que necesitan mayoría simple, otras un tercio y otras tres quintos. Con bastantes pisos decides tú; si no, vota la junta.','Puedes comprar pisos en el mercado u ofrecer comprarle el suyo a otro propietario. Con todos los pisos, el edificio es tuyo entero.','Tres retos nuevos: Primera mayoría, De un piso al edificio entero y Llega al euro.','Arreglado: al empezar una partida nueva después de quebrar, la ventana del banco ya se cierra.']},
   {n:12,f:'20 de diciembre de 2026',t:'Desde 1970, por toda España',l:['Las partidas nuevas empiezan en 1970, o en 1990 si prefieres una más corta. Se paga en pesetas hasta que llega el euro en 2002, con los precios de cada época.','Hay edificios en Vigo, Madrid, Barcelona, Sevilla, Burgos, Salamanca, Málaga y Las Palmas, cada uno con su fachada.','Los edificios envejecen: en la pestaña Edificio ves cuándo toca pintar la escalera, la cubierta, la fachada, la electricidad o las tuberías.','Algunas mejoras llegan con los años: el aire acondicionado en 1990, la fibra en 2012, las placas solares en 2019.','Después del primer año puedes pasar 3 meses o un año de golpe; se para si llega un aviso importante.','El menú de cada piso es igual para todos: lo que no se puede hacer sale apagado y dice por qué.','Las partidas empezadas siguen igual, en Vigo y con euros.']},
   {n:11,f:'20 de diciembre de 2026',t:'Contratos, retos y un mercado que se mueve',l:['Los vecinos firman contratos de 1 a 5 años. Al vencer decides si renuevas, subes el alquiler o no renuevas, y ellos también pueden querer irse.','Quien se va antes de tiempo porque está descontento pierde la fianza.','Los alquileres suben un 2 % cada año de contrato.','Nueva pestaña Retos, con metas por encima del millón.','Cada diciembre pagas impuestos sobre el beneficio del año, y a partir del tercer edificio pagas gestoría.','Puede llegar una crisis inmobiliaria (bajan alquileres y precios) o un auge. En crisis, comprar sale barato.','Mantener la reputación muy alta cuesta más.']},
   {n:10,f:'20 de diciembre de 2026',t:'Arreglo de ventanas',l:['Algunas ventanas mostraban el interior en negro. Ya se ven bien.']},
@@ -916,11 +994,20 @@ const INICIOS=()=>INICIO.map(o=>Object.assign(makeB({...o,...estilo(o.city),fc:C
 const deal=b=>{const price=Math.round(value(b)/1000)*1000,loan=Math.round(price*.7);return{price,loan,ent:price-loan,cash:AHORRO-(price-loan),cu:cuota(loan,tipo(),TERM),full:b.flats.reduce((s,f)=>s+market(b,f),0),now:b.flats.reduce((s,f)=>s+(f.t?f.t.rent:0),0)}};
 function repLine(l){const r=Object.entries(l.rw||{}).filter(([,x])=>Math.abs(x)>=.05).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4);
   return r.length?`<p class="mut" style="margin:4px 0 0"><b>Reputación ${Math.round(l.rep)}</b>: ${r.map(([k,x])=>`${esc(k)} ${n1(x)}`).join(' · ')}</p>`:''}
-function pElegir(){return `<h2>Elige tu primer edificio</h2>
+function dealPiso(b){const f=elegirF(b),price=pisoPrice(b,f),loan=Math.round(price*.7);return{f,price,loan,ent:price-loan,cash:AHORRO-(price-loan),cu:cuota(loan,tipo(),TERM)}}
+function pElegir(){const pz=st.modo!=='edificio';return `<h2>${pz?'Elige tu primer piso':'Elige tu primer edificio'}</h2>
   <div class="stabs" style="margin:0 0 10px">${[[1970,'Empezar en 1970 · partida larga'],[1990,'Empezar en 1990']].map(([y,l])=>`<button data-a="anio" data-y="${y}" aria-pressed="${st.y0===y}">${l}</button>`).join('')}</div>
+  <div class="stabs" style="margin:0 0 10px">${[['piso','Empezar con un piso'],['edificio','Comprar un edificio entero']].map(([k,l])=>`<button data-a="modo" data-m="${k}" aria-pressed="${(st.modo||'piso')===k}">${l}</button>`).join('')}</div>
+  ${pz?'<p class="mut">Compras un piso en una comunidad de propietarios. Ve comprando más pisos del edificio para tener mayoría en la junta y, al final, quedártelo entero.</p>':''}
   <p class="mut">${st.y0<2002?`Se paga en pesetas hasta que llegue el euro en 2002. `:''}Los edificios envejecen y llegan inventos nuevos según pasan los años.</p>
   <p>Es ${MESES[0]} de ${st.y0}. Tienes ${eur(AHORRO)} ahorrados. El banco financia el 70 % al ${pct(tipo())} a 20 años y la entrada sale de tus ahorros.</p>
-  <div class="picks">${st.choices.map((b,i)=>{const d=deal(b);return `<div class="card pick"><div class="thumb">${facade(b).replace(/ data-a="sel"| tabindex="0"| role="button"/g,'')}</div>
+  <div class="picks">${st.choices.map((b,i)=>{if(pz){const d=dealPiso(b);return `<div class="card pick"><div class="thumb">${facade(b).replace(/ data-a="sel"| tabindex="0"| role="button"/g,'')}</div>
+  <h3>${esc(b.name)} · ${lbl(d.f)}</h3><p class="mut" style="margin:2px 0 8px">${sitio(b)} · ${b.floors} plantas × ${b.doors} puertas · de ${b.built} · piso ${d.f.t?'con inquilino':'vacío'}, estado ${Math.round(d.f.cond)} %</p>
+  <div class="chips"><span class="chip">${esc(b.pitch[0])}</span><span class="chip neg">${esc(b.pitch[1])}</span></div>
+  <div class="row"><span>Precio del piso</span><b>${eur(d.price)}</b></div><div class="row"><span>Entrada</span><b>${eur(d.ent)}</b></div>
+  <div class="row"><span>Te quedan en caja</span><b>${eur(d.cash)}</b></div><div class="row"><span>Cuota</span><b class="neg">${eur(d.cu)}/mes</b></div>
+  <div class="row"><span>${d.f.t?'Cobras ahora':'Si lo alquilas, aprox.'}</span><b class="pos">${eur(d.f.t?d.f.t.rent:market(b,d.f))}/mes</b></div><div class="row"><span>Cuota de comunidad</span><b class="neg">${eur(upkeep(b)/b.flats.length)}/mes</b></div>
+  <div class="acts">${btn('elegir','Comprar este piso','',0,`data-i="${i}"`,'pri')}</div></div>`}const d=deal(b);return `<div class="card pick"><div class="thumb">${facade(b).replace(/ data-a="sel"| tabindex="0"| role="button"/g,'')}</div>
   <h3>${esc(b.name)}</h3><p class="mut" style="margin:2px 0 8px">${sitio(b)} · ${b.floors} plantas × ${b.doors} puertas · de ${b.built} · estado ${b.cond} %</p>
   <div class="chips"><span class="chip">${esc(b.pitch[0])}</span><span class="chip neg">${esc(b.pitch[1])}</span></div>
   <div class="row"><span>Precio</span><b>${eur(d.price)}</b></div><div class="row"><span>Entrada</span><b>${eur(d.ent)}</b></div>
