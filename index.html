@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rellano</title>
-<meta name="claude:search" content="Rellano es un juego de gestión de edificios de viviendas: alquilas pisos, eliges inquilinos, resuelves quejas de ruido, fugas y juntas de vecinos, y compras más edificios en distintos barrios. Cada mes cobras alquileres y pagas gastos. Cada vecino vive historias de varios meses (bebés, conciertos, amistades, broncas) que cambian según tus decisiones. Empiezas comprando un edificio con hipoteca y puedes amortizarla antes de tiempo. Fachadas ilustradas con ventanas donde se ve a cada vecino y su ánimo. Género simulador de casero o tycoon de comunidad de vecinos.">
+<meta name="claude:search" content="Rellano es un juego de gestión de edificios de viviendas: alquilas pisos, eliges inquilinos, resuelves quejas de ruido, fugas y juntas de vecinos, mejoras pisos, plantas y el edificio entero, construyes plantas nuevas y compras más edificios en distintos barrios. Cada mes cobras alquileres y pagas gastos. Cada vecino vive historias de varios meses (bebés, conciertos, amistades, broncas) que cambian según tus decisiones. Empiezas comprando un edificio con hipoteca y puedes amortizarla antes de tiempo. Fachadas ilustradas con ventanas donde se ve a cada vecino y su ánimo. Género simulador de casero o tycoon de comunidad de vecinos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -32,6 +32,7 @@ button{font:inherit;color:inherit}
 .btabs button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .btabs .buy{border-style:dashed}
 .play{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}
+@media(min-width:881px){.play .stage{position:sticky;top:0}}
 @media(max-width:880px){.play{grid-template-columns:minmax(0,1fr)}}
 .stage{position:relative;background:linear-gradient(var(--sky1),var(--sky2))}
 .stage svg{display:block;width:100%;height:auto;max-height:78vh}
@@ -135,6 +136,30 @@ const AM={
   solar:{n:'Placas solares',c:b=>6000+b.doors*1500,m:30,d:'Abaratan los gastos comunes cada mes.'},
   azotea:{n:'Azotea con huerto',c:()=>5500,m:40,d:'Punto de encuentro: más ánimo en todo el edificio.'}
 };
+Object.assign(AM,{
+  fibra:{n:'Fibra óptica',c:b=>900+b.flats.length*150,m:20,v:.2,d:'Quien teletrabaja lo agradece mucho y el alquiler sube un poco.'},
+  bicis:{n:'Cuarto de bicis',c:()=>2200,m:10,v:.2,d:'Gusta a estudiantes y familias con niños.'},
+  camaras:{n:'Cámaras en el portal',c:()=>1400,m:25,v:.2,d:'Se acaban los robos de paquetes, sin pagar un portero.'}
+});
+/* mejoras de un piso: r = multiplica el alquiler, h = ánimo al mes */
+const FM={
+  cocina:{n:'Cocina nueva',c:3200,r:1.07,h:.5,d:'Alquiler de mercado +7 %'},
+  bano:{n:'Baño nuevo',c:2400,r:1.05,h:.5,d:'Alquiler de mercado +5 %'},
+  clima:{n:'Aire acondicionado',c:1800,r:1.04,h:1,d:'Alquiler +4 % y más ánimo'},
+  balcon:{n:'Balcón',c:2900,r:1.05,h:1.5,d:'Alquiler +5 % y bastante más ánimo'}
+};
+/* mejoras de una planta entera: coste por puerta */
+const PM={
+  rellano:{n:'Rellano reformado',c:500,r:1.02,h:1,d:'Pintura, luz y plantas. Alquiler +2 % y más ánimo en la planta.'},
+  suelo:{n:'Suelo acústico',c:1100,r:1,h:0,d:'Los vecinos de abajo oyen la mitad del ruido de esta planta.'},
+  ventanas:{n:'Ventanas de doble cristal',c:1300,r:1.04,h:.5,d:'Alquiler +4 % y 12 € menos de gastos al mes por piso.'}
+};
+const MAXF=8,OBRA=4;
+const plOf=(b,fl)=>(b.pl&&b.pl[fl])||{};
+const upsOf=(b,f)=>[...Object.keys(f.up||{}).map(k=>FM[k]),...Object.keys(plOf(b,f.floor)).map(k=>PM[k])];
+const topeF=b=>Math.max(b.base||b.floors,Math.min(MAXF,(b.base||b.floors)+2));
+const costeF=b=>Math.round((b.doors*28000*BARRIOS[b.barrio].price+8000)/500)*500;
+const invest=b=>b.flats.reduce((s,f)=>s+Object.keys(f.up||{}).reduce((x,k)=>x+FM[k].c,0),0)+Object.values(b.pl||{}).reduce((s,q)=>s+Object.keys(q).reduce((x,k)=>x+PM[k].c*b.doors,0),0);
 const NOM=['Marta','Iago','Xoán','Lucía','Brais','Noa','Antón','Carmen','Manuel','Sabela','Uxía','Pablo','Rosa','Fermín','Aisha','Wei','Olga','Nicolás','Irene','Hugo','Lola','Andrés','Valentina','Darío','Nerea','Tomás','Paula','Rubén','Inés','Yusuf','Elena','Gael','Ana','Mateo','Chen','Fátima'];
 const APE=['García','Otero','Castro','Pereira','Vázquez','Rey','Lema','Souto','Novoa','Ferreiro','Iglesias','Domínguez','Rial','Lago','Barreiro','Mosquera'];
 const SKIN=['#f2c9a0','#e0a979','#c58a5c','#8d5a3b','#5e3b26','#f6d7bf'];
@@ -158,10 +183,10 @@ function mood(fs,n){fs.forEach(f=>{if(f&&f.t)f.t.happy=clamp(f.t.happy+n,0,100)}
 function wpick(w){let s=0;for(const k in w)s+=w[k];let r=R()*s;for(const k in w){r-=w[k];if(r<=0)return k}return Object.keys(w)[0]}
 
 function market(b,f){const Bq=BARRIOS[b.barrio];let r=560*Bq.mul*(.55+f.cond/220)*(.78+b.cond/450);const a=b.amen;
-  if(a.ascensor)r*=f.floor>=2?1.08:1.02;if(a.azotea)r*=1.04;if(a.lavanderia)r*=1.02;if(a.portero)r*=1.05;if(f.insul)r*=1.03;return Math.round(r/5)*5}
+  if(a.ascensor)r*=f.floor>=2?1.08:1.02;if(a.azotea)r*=1.04;if(a.lavanderia)r*=1.02;if(a.portero)r*=1.05;if(a.fibra)r*=1.02;if(a.bicis)r*=1.01;if(f.insul)r*=1.03;upsOf(b,f).forEach(u=>r*=u.r);return Math.round(r/5)*5}
 function val(n,barrio,cond,am){return n*30000*BARRIOS[barrio].price*(.5+cond/200)*(1+am*.04)}
-const value=b=>val(b.flats.length,b.barrio,b.cond,Object.values(b.amen).filter(Boolean).length);
-function upkeep(b){const n=b.flats.length;let c=n*45+b.floors*30+n*25;for(const k in b.amen)if(b.amen[k])c+=AM[k].m;if(b.amen.solar)c-=n*22;if(b.amen.lavanderia)c-=b.flats.filter(f=>f.t).length*14;return Math.round(c)}
+const value=b=>val(b.flats.length,b.barrio,b.cond,Object.keys(b.amen).filter(k=>b.amen[k]).reduce((s,k)=>s+(AM[k].v||1),0))+invest(b)*.7+(b.work?b.work.cost*.8:0);
+function upkeep(b){const n=b.flats.length;let c=n*45+b.floors*30+n*25;for(const k in b.amen)if(b.amen[k])c+=AM[k].m;if(b.amen.solar)c-=n*22;if(b.amen.lavanderia)c-=b.flats.filter(f=>f.t).length*14;for(const fl in b.pl||{})if(b.pl[fl].ventanas)c-=b.doors*12;return Math.round(c)}
 
 function genTraits(b){const w={ruidoso:3,musico:1.5,ninos:3,perro:3,sensible:3,teletrab:3,jubilado:3,alergico:2,estud:2,manitas:2,moroso:2.5,amable:2.5,exigente:2,tranquilo:3,conflictivo:1.5};
   if(b.barrio==='uni'){w.estud=9;w.musico=3}if(b.barrio==='afueras'){w.ninos=8;w.perro=5}if(b.barrio==='centro'){w.teletrab=6;w.exigente=5;w.jubilado=4}if(b.barrio==='puerto'){w.moroso=4;w.manitas=4;w.ruidoso=4}
@@ -169,11 +194,26 @@ function genTraits(b){const w={ruidoso:3,musico:1.5,ninos:3,perro:3,sensible:3,t
   const n=R()<.5?2:(R()<.65?1:3),out=[];let g=0;
   while(out.length<n&&g++<50){const k=wpick(w);if(!out.includes(k)&&!CLASH.some(([a,c])=>(a===k&&out.includes(c))||(c===k&&out.includes(a))))out.push(k)}
   return out}
-function person(b){const tr=genTraits(b);return{id:uid('t'),hist:[],done:[],name:pick(NOM)+' '+pick(APE),tr,seen:tr.filter(k=>!TR[k].hide||R()<.25+st.rep/140),happy:Math.round(58+R()*18),rent:0,k:+(0.86+R()*.24).toFixed(2),debt:0,months:0,calm:0,talked:-1,flag:-1,plan:false,last:0,why:[],look:{s:pick(SKIN),h:pick(HAIR),c:pick(SHIRT),hs:Math.floor(R()*4)}}}
+function person(b){const tr=genTraits(b);return{id:uid('t'),pref:genPref(tr),hist:[],done:[],name:pick(NOM)+' '+pick(APE),tr,seen:tr.filter(k=>!TR[k].hide||R()<.25+st.rep/140),happy:Math.round(58+R()*18),rent:0,k:+(0.86+R()*.24).toFixed(2),debt:0,months:0,calm:0,talked:-1,flag:-1,plan:false,last:0,why:[],look:{s:pick(SKIN),h:pick(HAIR),c:pick(SHIRT),hs:Math.floor(R()*4)}}}
+/* gustos por planta: 1ª planta o ático (la última) */
+const PREF={bajo:'Prefiere la 1ª planta',atico:'Sueña con un ático'};
+function genPref(tr){const h=k=>tr.includes(k);let b=.12,a=.15;if(h('jubilado'))b+=.5;if(h('ninos')||h('perro'))b+=.2;if(h('teletrab')||h('sensible')||h('exigente'))a+=.25;if(h('jubilado'))a=.05;const r=R();return r<b?'bajo':r<b+a?'atico':null}
+const fit=(b,f,t)=>!t.pref?0:t.pref==='bajo'?(f.floor===1?1:f.floor===b.floors?-1:0):(f.floor===b.floors?1:f.floor===1?-1:0);
+/* fianza: un mes, guardada aparte; al salir cubre deuda y desperfectos (24 € por punto de estado perdido de más) */
+function fianza(f){const t=f.t;t.dep=t.rent;t.c0=f.cond;t.m0=t.months}
+function salida(f){const t=f.t,dep=t.dep||0,deuda=Math.min(dep,t.debt),roto=Math.max(0,(t.c0??f.cond)-f.cond-.7*(t.months-(t.m0||0))),dan=Math.min(dep-deuda,Math.round(roto*24)),x=deuda+dan,falta=t.debt-deuda;
+  f.t=null;return{x,txt:(x?`De su fianza te quedas ${eur(x)} (${[deuda?'deuda':'',dan?'desperfectos':''].filter(Boolean).join(' y ')})`:`Recupera su fianza de ${eur(dep)}`)+(falta>0?`; quedan ${eur(falta)} sin cobrar`:'')}}
+const MUD=300;
+/* muda al vecino de f al piso g; si g está ocupado, se intercambian */
+function mudar(b,f,g){const ids=[f.t,g.t].filter(Boolean),old=new Map(ids.map(t=>[t,fit(b,t===f.t?f:g,t)]));
+  [f.t,g.t]=[g.t,f.t];
+  st.inbox=st.inbox.filter(e=>!(e.type==='queja'&&[e.f,e.g].some(x=>x===f.id||x===g.id)));
+  st.inbox.forEach(e=>{if(e.type==='deuda')e.f=e.f===f.id?g.id:e.f===g.id?f.id:e.f});
+  [f,g].forEach(x=>{if(!x.t)return;x.t.c0=x.cond;x.t.m0=x.t.months;const d=fit(b,x,x.t)-old.get(x.t);mood([x],d>0?10:d<0?-12:-3);hist(x.t,'Se mudó al '+lbl(x))})}
 function genApps(b){const n=2+Math.floor(st.rep/34)+(R()<.5?1:0);return Array.from({length:n},()=>person(b))}
-function makeB(o){const id='b'+Math.floor(R()*1e9).toString(36);const b={id,name:o.name,barrio:o.barrio,floors:o.floors,doors:o.doors,cond:o.cond,amen:{},flats:[],apps:[],rel:[]};
-  for(let fl=1;fl<=o.floors;fl++)for(let d=0;d<o.doors;d++)b.flats.push({id:id+'-'+fl+d,floor:fl,door:d,cond:Math.round(clamp(o.cond+(R()-.5)*30,15,95)),insul:false,t:null});
-  b.flats.forEach(f=>{if(R()<o.occ){const t=person(b);t.seen=[...t.tr];t.rent=Math.round(market(b,f)*t.k/5)*5;t.months=3+Math.floor(R()*40);f.t=t}});
+function makeB(o){const id='b'+Math.floor(R()*1e9).toString(36);const b={id,name:o.name,barrio:o.barrio,floors:o.floors,doors:o.doors,cond:o.cond,amen:{},flats:[],apps:[],rel:[],pl:{},base:o.floors,work:null};
+  for(let fl=1;fl<=o.floors;fl++)for(let d=0;d<o.doors;d++)b.flats.push({id:id+'-'+fl+d,floor:fl,door:d,cond:Math.round(clamp(o.cond+(R()-.5)*30,15,95)),insul:false,up:{},t:null});
+  b.flats.forEach(f=>{if(R()<o.occ){const t=person(b);t.seen=[...t.tr];t.rent=Math.round(market(b,f)*t.k/5)*5;t.months=3+Math.floor(R()*40);f.t=t;fianza(f)}});
   b.apps=genApps(b);return b}
 function genMarket(){return[0,1,2].map(()=>{const barrio=pick(Object.keys(BARRIOS));const o={name:pick(CALLES)+', '+(2+Math.floor(R()*60)),barrio,floors:3+Math.floor(R()*4),doors:2+Math.floor(R()*2),cond:25+Math.floor(R()*60),occ:+(.2+R()*.6).toFixed(2)};o.price=Math.round(val(o.floors*o.doors,barrio,o.cond,0)/1000)*1000;return o})}
 const RATE=.035,TERM=240;
@@ -197,7 +237,7 @@ const EV={
   junta:{w:2,make:()=>({}),title:'Junta de vecinos',text:()=>'La comunidad pide pintar el portal y cambiar los buzones.',
     opts:b=>[['Aprobar la obra',b.flats.length*120],['Votar en contra',0]],def:1,
     apply(e,b,i){if(i==0){b.cond=clamp(b.cond+6,0,100);mood(b.flats,5)}else mood(b.flats,-3)}},
-  fiesta:{w:2,make:b=>b.flats.filter(f=>f.t).length>=3?{}:null,title:'Cena de vecinos',text:()=>'Proponen una cena en el patio y piden que pongas las bebidas.',
+  fiesta:{w:.6,make:b=>{if(b.flats.filter(f=>f.t).length<3||st.m<(b.cena||0))return null;b.cena=st.m+14;return{}},title:'Cena de vecinos',text:()=>'Proponen una cena en el patio y piden que pongas las bebidas.',
     opts:()=>[['Pagar las bebidas',250],['No participar',0]],def:1,
     apply(e,b,i){if(i==0){mood(b.flats,6);st.rep=clamp(st.rep+1,0,100)}}},
   inspec:{w:3,make:b=>b.cond<45?{}:null,title:'Inspección técnica',text:()=>'La fachada no pasa la inspección: hay cornisas sueltas.',
@@ -209,7 +249,7 @@ const EV={
   rodaje:{w:1,make:()=>({}),title:'Rodaje en la escalera',text:()=>'Una productora quiere grabar dos días en el portal.',
     opts:()=>[['Aceptar',-1800],['Rechazar',0]],def:1,
     apply(e,b,i){if(i==0)mood(b.flats,-3)}},
-  paquetes:{w:1.5,make:b=>b.amen.portero?null:{},title:'Roban paquetes',text:()=>'Desaparecen paquetes del portal y los vecinos se quejan.',
+  paquetes:{w:1.5,make:b=>b.amen.portero||b.amen.camaras?null:{},title:'Roban paquetes',text:()=>'Desaparecen paquetes del portal y los vecinos se quejan.',
     opts:()=>[['Poner taquillas',600],['No hacer nada',0]],def:1,
     apply(e,b,i){mood(b.flats,i==0?3:-4)}},
   grupo:{w:1,make:b=>b.flats.filter(f=>f.t).length>=4?{}:null,title:'Grupo de la escalera',text:()=>'Alguien ha creado un grupo de mensajes de la escalera. De momento, todo son plantas regaladas.',
@@ -222,7 +262,7 @@ const EV={
   deuda:{w:0,title:'Alquiler impagado',text:(e,b)=>{const f=F(b,e.f);return `${f.t.name} (${lbl(f)}) debe ${eur(f.t.debt)}.`},
     opts:()=>[['Pactar plan de pagos',0],['Desahucio',1500],['Perdonar la deuda',0],['Esperar',0]],def:3,
     ok:(e,b)=>F(b,e.f)?.t?.debt>0,
-    apply(e,b,i){const f=F(b,e.f),t=f.t;if(i==0){t.plan=true;mood([f],-2)}else if(i==1){note(t.name+' deja el '+lbl(f)+' tras el desahucio');f.t=null;st.rep=clamp(st.rep-4,0,100)}
+    apply(e,b,i){const f=F(b,e.f),t=f.t;if(i==0){t.plan=true;mood([f],-2)}else if(i==1){const z=salida(f);st.money+=z.x;note(t.name+' deja el '+lbl(f)+' tras el desahucio. '+z.txt);st.rep=clamp(st.rep-4,0,100)}
       else if(i==2){t.debt=0;t.plan=false;mood([f],15);st.rep=clamp(st.rep+2,0,100)}else t.flag=st.m+3}}
 };
 /* ---------- historias de vecinos ---------- */
@@ -254,13 +294,13 @@ const ST={
   escaleras:{t:'Las escaleras',can:(t,f,b)=>has(t,'jubilado')&&f.floor>=2&&!b.amen.ascensor,steps:[
     {txt:c=>`A ${c.n} (${lbl(c.f)}) le cuesta cada vez más subir a casa.`+(lowFree(c)?` El ${lbl(lowFree(c))} está libre.`:''),
       op:c=>lowFree(c)?[['Ofrecerle el '+lbl(lowFree(c)),0],['Esperar',0]]:[['Pagarle la compra a domicilio',150],['Esperar',0]],def:1,
-      go(c,i){if(i==0){const l=lowFree(c);if(l){l.t=c.t;c.f.t=null;mood([l],15);hist(l.t,'Se mudó al '+lbl(l)+' por las escaleras');if(st.ui.f===c.f.id)st.ui.f=l.id;return null}mood([c.f],8);hist(c.t,'Le pagaste la compra a domicilio');return{next:1,wait:4}}return{next:1,wait:2}}},
+      go(c,i){if(i==0){const l=lowFree(c);if(l){mudar(c.b,c.f,l);mood([l],10);if(st.ui.f===c.f.id)st.ui.f=l.id;return null}mood([c.f],8);hist(c.t,'Le pagaste la compra a domicilio');return{next:1,wait:4}}return{next:1,wait:2}}},
     {txt:c=>c.b.amen.ascensor?`${c.n} da las gracias por el ascensor: ha vuelto a salir a pasear.`:`${c.n} se ha caído en la escalera. No es grave, pero su familia está preocupada.`,
       op:c=>c.b.amen.ascensor?[['Me alegro',0]]:[['Visitarle con flores',40],['Nada',0]],def:c=>c.b.amen.ascensor?0:1,
       go(c,i){if(c.b.amen.ascensor){mood([c.f],12);hist(c.t,'Por fin tiene ascensor')}else{hist(c.t,'Se cayó en la escalera');mood([c.f],i==0?-4:-15);if(i)st.rep=clamp(st.rep-2,0,100)}return null}}]},
   ascenso:{t:'Un ascenso',can:t=>has(t,'teletrab')||has(t,'exigente'),steps:[
     {txt:c=>`A ${c.n} (${lbl(c.f)}) le han subido el sueldo y está mirando pisos mejores.`,op:()=>[['Reformarle el piso',2800],['Bajarle un 10 %',0],['Desearle suerte',0]],def:2,
-      go(c,i){const t=c.t;if(i==0){c.f.cond=100;mood([c.f],18);hist(t,'Le reformaste el piso y se quedó')}else if(i==1){t.rent=Math.round(t.rent*.9/5)*5;mood([c.f],12);hist(t,'Le bajaste el alquiler y se quedó')}else{note(c.n+' deja el '+lbl(c.f)+' en buenos términos');c.f.t=null;st.rep=clamp(st.rep+1,0,100)}return null}}]},
+      go(c,i){const t=c.t;if(i==0){c.f.cond=100;mood([c.f],18);hist(t,'Le reformaste el piso y se quedó')}else if(i==1){t.rent=Math.round(t.rent*.9/5)*5;mood([c.f],12);hist(t,'Le bajaste el alquiler y se quedó')}else{const z=salida(c.f);st.money+=z.x;note(c.n+' deja el '+lbl(c.f)+' en buenos términos. '+z.txt);st.rep=clamp(st.rep+1,0,100)}return null}}]},
   cachorros:{t:'Cachorros',can:t=>has(t,'perro'),steps:[
     {txt:c=>`La perra de ${c.n} (${lbl(c.f)}) ha tenido cinco cachorros. Toda la escalera lo sabe.`,op:()=>[['Dejarlos hasta que los regale',0],['Que los saque ya',0]],def:0,
       go(c,i){if(i==0){mood([c.f],8);mood(neighbours(c.b,c.f),-3);return{next:1,wait:1}}mood([c.f],-12);hist(c.t,'Le obligaste a sacar los cachorros');return null}},
@@ -341,7 +381,7 @@ function sim(){
       const sens=Math.max(0,.5+sum(t,'sens'));
       const up=at(b,f.floor+1,f.door);
       const nz=x=>x&&x.t?noiseOf(x.t)*(x.insul?.5:1):0;
-      let noise=nz(up);let src=nz(up)?up:null;
+      let noise=nz(up)*(plOf(b,f.floor+1).suelo?.5:1);let src=nz(up)?up:null;
       [at(b,f.floor,f.door-1),at(b,f.floor,f.door+1)].forEach(x=>{if(nz(x)){noise+=nz(x)*.6;if(!src||nz(x)>nz(src))src=x}});
       if(f.insul)noise*=.35;
       const nd=noise*sens*2.2;if(nd>.8){d-=nd;why.push('ruido')}
@@ -354,6 +394,10 @@ function sim(){
       const m=market(b,f),pd=clamp((m-t.rent)/m*18,-8,6);d+=pd;if(pd<-2)why.push('alquiler caro');
       if(has(t,'jubilado')&&f.floor>=3&&!b.amen.ascensor){d-=3;why.push('escaleras')}
       if(b.amen.azotea)d+=1;if(b.amen.portero)d+=1;if(b.amen.lavanderia)d+=.5;
+      if(b.amen.fibra)d+=has(t,'teletrab')?2.5:.3;if(b.amen.bicis&&(has(t,'estud')||has(t,'ninos')))d+=1.5;
+      upsOf(b,f).forEach(u=>d+=u.h);
+      {const q=fit(b,f,t);d+=q*2;if(q<0)why.push(t.pref==='bajo'?'querría la 1ª planta':'querría un ático')}
+      if(b.work){d-=f.floor===b.floors?3:1;why.push('obras')}
       d+=(R()-.5)*4+(60-t.happy)*.04;
       t.happy=Math.round(clamp(t.happy+d,0,100));t.last=Math.round(d);t.why=why;t.months++;if(t.calm>0)t.calm--;
       if(t.months>=2)t.seen=[...t.tr];
@@ -365,9 +409,10 @@ function sim(){
     });
     occ.forEach(f=>{const t=f.t;if(!t)return;
       if(t.happy<12||(t.happy<28&&R()<.25)||R()<.01){
-        lines.push(`${t.name} se ha ido del ${lbl(f)} (${b.name})`+(t.debt?`, dejando ${eur(t.debt)} sin pagar`:''));
+        const z=salida(f);inc+=z.x;lines.push(`${t.name} se ha ido del ${lbl(f)} (${b.name}). ${z.txt}`);
         if(t.happy<25)st.rep=clamp(st.rep-1.5,0,100);f.t=null}});
     exp+=upkeep(b);
+    if(b.work&&--b.work.left<=0){b.work=null;b.floors++;for(let d=0;d<b.doors;d++)b.flats.push({id:b.id+'-'+b.floors+d,floor:b.floors,door:d,cond:100,insul:false,up:{},t:null});lines.push(`Terminada la ${b.floors}ª planta de ${b.name}: ${b.doors} pisos nuevos para alquilar`)}
     if(R()<.55){const pool={};for(const k in EV)if(EV[k].w)pool[k]=EV[k].w;for(let g=0;g<6;g++){const k=wpick(pool);const data=EV[k].make(b);if(data){addEv(k,b,data);break}}}
     b.apps=genApps(b);
     const av=occ.length?occ.reduce((s,f)=>s+(f.t?f.t.happy:0),0)/occ.length:50;
@@ -397,8 +442,8 @@ function sprite(t,cx,cy,sc=1){const l=t.look,h=t.happy,m=(h-50)/9;
 function avatar(t,s=48){return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="var(--line)"/><clipPath id="c${s}${t.look.c.slice(1)}${t.look.hs}"><circle cx="24" cy="24" r="24"/></clipPath><g clip-path="url(#c${s}${t.look.c.slice(1)}${t.look.hs})">${sprite(t,24,21,1.2)}</g></svg>`}
 
 function facade(b){
-  const CW=112,CH=98,G=112,pad=26,sh=b.amen.ascensor?46:0,bw=b.doors*CW+pad*2,bh=b.floors*CH+G;
-  const VW=Math.max(bw+sh+260,640),VH=bh+150,x0=Math.round((VW-bw-sh)/2),yG=VH-46,yT=yG-bh,col=BARRIOS[b.barrio].col;
+  const CW=112,CH=98,G=112,pad=26,sh=b.amen.ascensor?46:0,bw=b.doors*CW+pad*2,bh=b.floors*CH+G,wk=b.work?70:0;
+  const VW=Math.max(bw+sh+260,640),VH=bh+150+wk,x0=Math.round((VW-bw-sh)/2),yG=VH-46,yT=yG-bh,col=BARRIOS[b.barrio].col;
   let s=`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Fachada de ${esc(b.name)}">`;
   // far city
   const far=[[.02,.55],[.11,.7],[.2,.45],[.74,.62],[.83,.4],[.9,.75]];
@@ -420,6 +465,14 @@ function facade(b){
   if(b.amen.solar)for(let i=0;i<Math.min(b.doors*2,6);i++){const px=x0+14+i*((bw-28)/Math.min(b.doors*2,6));s+=`<polygon points="${px},${yT-14} ${px+34},${yT-14} ${px+28},${yT-42} ${px+6},${yT-42}" fill="#1e3c72"/><path d="M${px+17} ${yT-14}L${px+17} ${yT-42}M${px+4} ${yT-28}h30" stroke="#7fa7e8" stroke-width="1.2"/>`}
   else s+=`<rect x="${x0+bw-70}" y="${yT-48}" width="40" height="34" rx="6" fill="#d8dde6"/><rect x="${x0+bw-70}" y="${yT-48}" width="40" height="8" rx="4" fill="#b9c0cc"/><path d="M${x0+30} ${yT-14}v-40m-12 10h24m-20 8h16" stroke="#1c2030" stroke-width="2" fill="none"/>`;
   if(b.amen.azotea)for(let i=0;i<3;i++){const px=x0+(b.amen.solar?bw-40:40+i*38);if(b.amen.solar&&i)break;s+=`<rect x="${px-14}" y="${yT-26}" width="28" height="12" rx="2" fill="#8a5a3b"/><circle cx="${px-6}" cy="${yT-30}" r="9" fill="var(--leaf)"/><circle cx="${px+7}" cy="${yT-33}" r="8" fill="#5bbf6b"/>`}
+  if(b.amen.fibra){const ax=x0+12;s+=`<path d="M${ax} ${yT-14}v-16" stroke="#1c2030" stroke-width="3"/><path d="M${ax-9} ${yT-42}a13 13 0 0 0 18 18z" fill="#fff" stroke="#1c2030" stroke-width="2"/>`}
+  if(b.work){const t0=yT-14-84;s+=`<rect x="${x0}" y="${t0}" width="${bw}" height="84" fill="#e9b48a"/>`;
+    for(let r=0;r<6;r++)for(let c=0;c<bw/28;c++){const bx=x0+c*28+(r%2?14:0);if(bx+26<=x0+bw)s+=`<rect x="${bx}" y="${t0+r*14+1}" width="26" height="12" fill="#c9764a"/>`}
+    for(let i=0;i<=b.doors*2;i++)s+=`<path d="M${x0-6+i*(bw+12)/(b.doors*2)} ${t0-10}v94" stroke="#f2c14e" stroke-width="4"/>`;
+    s+=`<path d="M${x0-8} ${t0+26}h${bw+16}M${x0-8} ${t0+58}h${bw+16}" stroke="#8a5a3b" stroke-width="5"/><rect x="${x0+bw/2-62}" y="${t0+30}" width="124" height="26" rx="4" fill="#1c2030"/><text x="${x0+bw/2}" y="${t0+48}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">Obras: ${b.work.left} ${b.work.left==1?'mes':'meses'}</text>`}
+  for(const fl in b.pl||{}){const q=b.pl[fl],y=yG-G-fl*CH+CH;
+    if(q.suelo)s+=`<rect x="${x0}" y="${y-7}" width="${bw}" height="8" fill="#7a4b2a"/>`;
+    if(q.rellano)s+=`<rect x="${x0+5}" y="${y-72}" width="9" height="14" rx="3" fill="#fff3b0" stroke="#1c2030" stroke-width="1.5"/><rect x="${x0+bw-15}" y="${y-72}" width="9" height="14" rx="3" fill="#fff3b0" stroke="#1c2030" stroke-width="1.5"/>`}
   // elevator
   if(sh){const ex=x0+bw;s+=`<rect x="${ex}" y="${yT+18}" width="${sh}" height="${bh-18}" fill="#cfe7f0" opacity=".85"/><rect x="${ex}" y="${yT+18}" width="${sh}" height="${bh-18}" fill="none" stroke="#1c2030" stroke-width="3"/>`;
     for(let y=yT+18;y<yG;y+=CH/2)s+=`<path d="M${ex} ${y}h${sh}" stroke="#1c2030" stroke-width="1.5" opacity=".5"/>`;
@@ -429,6 +482,8 @@ function facade(b){
   s+=`<rect x="${x0}" y="${gy}" width="${bw}" height="${G}" fill="#000" opacity=".12"/>`;
   s+=`<path d="M${mid-30} ${yG}v-66a30 30 0 0 1 60 0v66z" fill="#2d3347"/><path d="M${mid-22} ${yG}v-60a22 22 0 0 1 44 0v60z" fill="var(--glass)"/><circle cx="${mid+14}" cy="${yG-36}" r="3" fill="#f2c14e"/>`;
   if(b.amen.portero)s+=sprite({look:{s:'#e0a979',h:'#2b1d14',c:'#2f4b7c',hs:0},happy:70},mid,yG-52,1)+`<rect x="${mid-11}" y="${yG-66}" width="22" height="6" rx="2" fill="#2f4b7c"/>`;
+  if(b.amen.camaras)s+=`<path d="M${mid+34} ${yG-92}h8" stroke="#1c2030" stroke-width="3"/><rect x="${mid+40}" y="${yG-98}" width="20" height="11" rx="3" fill="#fff" stroke="#1c2030" stroke-width="2"/><circle cx="${mid+57}" cy="${yG-92}" r="3" fill="#d42f3a"/>`;
+  if(b.amen.bicis){const qx=x0-34;s+=`<g fill="none" stroke="#1c2030" stroke-width="3"><circle cx="${qx-14}" cy="${yG-10}" r="11"/><circle cx="${qx+16}" cy="${yG-10}" r="11"/><path d="M${qx-14} ${yG-10}l9-18h16l5 18M${qx-5} ${yG-28}l7 18 9-18M${qx+11} ${yG-28}l-2-7h7M${qx-9} ${yG-31}h8" stroke="#d42f3a"/></g>`}
   const lx=x0+pad,rx=x0+bw-pad-88;
   s+=b.amen.lavanderia?`<rect x="${lx}" y="${gy+22}" width="88" height="70" rx="6" fill="var(--lit)"/><circle cx="${lx+26}" cy="${gy+62}" r="16" fill="#fff" stroke="#1c2030" stroke-width="3"/><circle cx="${lx+26}" cy="${gy+62}" r="8" fill="#7fc4e8"/><circle cx="${lx+64}" cy="${gy+62}" r="16" fill="#fff" stroke="#1c2030" stroke-width="3"/><circle cx="${lx+64}" cy="${gy+62}" r="8" fill="#7fc4e8"/><rect x="${lx}" y="${gy+8}" width="88" height="16" rx="3" fill="#1c2030"/><text x="${lx+44}" y="${gy+20}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">LAVANDERÍA</text>`
     :`<rect x="${lx}" y="${gy+22}" width="88" height="70" rx="4" fill="#9aa1b0"/>`+[0,1,2,3,4,5].map(i=>`<path d="M${lx} ${gy+30+i*11}h88" stroke="#6b7283" stroke-width="2"/>`).join('');
@@ -439,7 +494,7 @@ function facade(b){
     let g=`<g class="cell" data-a="sel" data-f="${f.id}" tabindex="0" role="button" aria-label="Piso ${lbl(f)}${t?', '+esc(t.name):', libre'}">`;
     g+=`<rect class="hit" x="${cx0+4}" y="${cy0+2}" width="${CW-8}" height="${CH-6}" rx="8" fill="${sel?'#ffffff':'transparent'}" fill-opacity="${sel?.35:0}" stroke="${sel?'var(--acc)':'none'}" stroke-width="4"/>`;
     g+=`<text x="${cx0+8}" y="${cy0+18}" font-size="12" font-weight="800" fill="#1c2030" opacity=".55">${lbl(f)}</text>`;
-    g+=`<rect x="${wx-4}" y="${wy-4}" width="78" height="70" rx="5" fill="var(--frame)"/>`;
+    g+=`<rect x="${wx-4}" y="${wy-4}" width="78" height="70" rx="5" fill="${plOf(b,f.floor).ventanas?'#2f7de1':'var(--frame)'}"/>`;
     g+=`<rect x="${wx}" y="${wy}" width="70" height="62" rx="3" fill="${t?'var(--lit)':'var(--glass)'}"/>`;
     if(t){g+=`<clipPath id="w${f.id}"><rect x="${wx}" y="${wy}" width="70" height="62" rx="3"/></clipPath><g clip-path="url(#w${f.id})">${sprite(t,wx+35,wy+30)}</g>`;
       g+=`<path d="M${wx+35} ${wy}v62" stroke="var(--frame)" stroke-width="2" opacity=".5"/>`;
@@ -453,6 +508,9 @@ function facade(b){
       g+=`<rect x="${wx+4}" y="${wy+44}" width="62" height="18" rx="3" fill="var(--acc)"/><text x="${wx+35}" y="${wy+57}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">SE ALQUILA</text>`;
     }
     g+=`<rect x="${wx-8}" y="${wy+66}" width="86" height="7" rx="2" fill="#1c2030" opacity=".75"/>`;
+    const up=f.up||{};
+    if(up.clima)g+=`<rect x="${wx+76}" y="${wy+28}" width="17" height="15" rx="2" fill="#fff" stroke="#566074" stroke-width="1.5"/><circle cx="${wx+84}" cy="${wy+35}" r="4.5" fill="none" stroke="#566074" stroke-width="1.5"/>`;
+    if(up.balcon)g+=`<rect x="${wx-12}" y="${wy+68}" width="94" height="6" fill="#1c2030"/><path d="M${wx-10} ${wy+48}h90${[0,1,2,3,4,5,6,7,8,9].map(i=>`M${wx-10+i*10} ${wy+48}v21`).join('')}" stroke="#1c2030" stroke-width="2.5" fill="none"/>`;
     if(f.cond<35)g+=`<path d="M${wx+74} ${wy-2}l6 10-5 6 7 12" stroke="#3b2a1a" stroke-width="2" fill="none" opacity=".6"/>`;
     if(f.insul)g+=`<rect x="${wx-4}" y="${wy-4}" width="78" height="70" rx="5" fill="none" stroke="#5aa9e6" stroke-width="3" stroke-dasharray="4 3"/>`;
     s+=g+'</g>'});
@@ -471,13 +529,14 @@ function traitList(t){return t.seen.map(k=>`<li><b>${TR[k].n}</b> · ${TR[k].d}<
 function pPiso(b){
   const f=st.ui.f&&F(b,st.ui.f);
   if(!f)return `<h2>${esc(b.name)}</h2><p class="mut">${BARRIOS[b.barrio].n}</p><p>Toca una ventana para ver quién vive allí, o un cartel de <b>Se alquila</b> para meter a alguien.</p>
-  <ul class="help"><li>El ruido baja: quien vive <b>encima</b> y <b>al lado</b> molesta.</li><li>Inquilinos contentos pagan y se quedan; los descontentos se van.</li><li>Cada vecino vive su propia historia: lo que decides la cambia.</li><li>Gana dinero, compra más edificios y llega a ${eur(GOAL)} de patrimonio.</li></ul>`;
+  <ul class="help"><li>El ruido baja: quien vive <b>encima</b> y <b>al lado</b> molesta.</li><li>Inquilinos contentos pagan y se quedan; los descontentos se van.</li><li>Hay quien prefiere la 1ª planta y quien sueña con un ático: puedes mudarlos.</li><li>Cada vecino vive su propia historia: lo que decides la cambia.</li><li>Gana dinero, compra más edificios y llega a ${eur(GOAL)} de patrimonio.</li></ul>`;
   const m=market(b,f),t=f.t;
   let h=`<h2>Piso ${lbl(f)}</h2><p class="mut">${esc(b.name)} · alquiler de mercado ${eur(m)}</p>
-  <div class="row"><span>Estado del piso</span><b>${Math.round(f.cond)} %</b></div>${bar(f.cond,'var(--ink)')}${f.insul?'<p class="mut">Insonorizado</p>':''}`;
+  <div class="row"><span>Estado del piso</span><b>${Math.round(f.cond)} %</b></div>${bar(f.cond,'var(--ink)')}${f.insul||Object.keys(f.up||{}).length?`<div class="chips">${f.insul?'<span class="chip">Insonorizado</span>':''}${Object.keys(f.up||{}).map(k=>`<span class="chip">${FM[k].n}</span>`).join('')}</div>`:''}`;
   if(t){
-    h+=`<div class="card" style="margin-top:14px"><div class="hd">${avatar(t,56)}<div><h3 style="margin:0">${esc(t.name)}</h3><span class="mut">${t.months} ${t.months==1?'mes':'meses'} aquí · paga ${eur(t.rent)}</span></div></div>
+    h+=`<div class="card" style="margin-top:14px"><div class="hd">${avatar(t,56)}<div><h3 style="margin:0">${esc(t.name)}</h3><span class="mut">${t.months} ${t.months==1?'mes':'meses'} aquí · paga ${eur(t.rent)}<br>Fianza: ${eur(t.dep)}, guardada aparte</span></div></div>
     <div class="row" style="margin-top:8px"><span>Ánimo</span><b style="color:${moodCol(t.happy)}">${t.happy} / 100 ${t.last?`(${t.last>0?'+':''}${t.last})`:''}</b></div>${bar(t.happy)}
+    ${t.pref?`<div class="chips"><span class="chip ${fit(b,f,t)<0?'neg':''}">${PREF[t.pref]}${fit(b,f,t)>0?' · y la tiene':''}</span></div>`.replace('y la tiene',t.pref==='atico'?'y lo tiene':'y la tiene'):''}
     ${t.why.length?`<p class="mut">Le pesa: ${t.why.join(', ')}</p>`:''}
     ${t.debt?`<p class="neg"><b>Debe ${eur(t.debt)}</b>${t.plan?' · con plan de pagos':''}</p>`:''}
     <ul class="help">${traitList(t)}</ul>${t.seen.length<t.tr.length?'<p class="mut">Aún no lo conoces del todo.</p>':''}${relsOf(b,t)}${t.hist&&t.hist.length?`<h3>Su historia</h3><ul class="help">${t.hist.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
@@ -488,16 +547,31 @@ function pPiso(b){
     ${btn('up','Subir alquiler 5 %',`→ ${eur(t.rent*1.05)} · ánimo −7`,0,`data-f="${f.id}"`)}
     ${btn('down','Bajar alquiler 5 %',`→ ${eur(t.rent*.95)} · ánimo +6`,0,`data-f="${f.id}"`)}
     ${btn('out','Rescindir contrato',`−${eur(t.rent*2)} · reputación −3`,t.rent*2,`data-f="${f.id}"`,'warn')}
-    </div>`;
+    ${btn('mv',st.ui.mv===f.id?'Cancelar mudanza':'Mudar a otro piso',`−${MUD} € · piso libre o intercambio`,0,`data-f="${f.id}"`)}
+    </div>${st.ui.mv===f.id?pMudar(b,f):''}${pFM(f)}`;
   }else{
     h+=`<div class="acts">${btn('reform','Reforma integral','−2.800 € · estado al 100 %',2800,`data-f="${f.id}" ${f.cond>=98?'disabled':''}`)}${f.insul?'':btn('insul','Insonorizar','−1.500 €',1500,`data-f="${f.id}"`)}</div>
-    <h3>Quién quiere este piso</h3>${appCards(b,[f])}`;
+    <h3>Quién quiere este piso</h3>${appCards(b,[f])}${pFM(f)}`;
   }
   return h}
+function pMudar(b,f){const q=b.flats.filter(x=>x!==f).sort((x,y)=>!!x.t-!!y.t||x.floor-y.floor||x.door-y.door);
+  const say=(x,y,t)=>{const d=fit(b,y,t)-fit(b,x,t);return d>0?'le encanta':d<0?'no le gusta':'le da algo de pereza'};
+  return `<h3>¿A dónde se muda ${esc(first(f.t))}?</h3><p class="mut">Cada uno conserva su alquiler. Al mudarse se archivan sus quejas por ruido.</p><div class="acts">${q.map(x=>btn('mudar',x.t?`${lbl(x)}: cambiar con ${esc(first(x.t))}`:`${lbl(x)}: libre`,`A ${esc(first(f.t))} ${say(f,x,f.t)}${x.t?` · a ${esc(first(x.t))} ${say(x,f,x.t)}`:''}`,MUD,`data-f="${f.id}" data-g="${x.id}"`,x.t?'':'pri')).join('')}</div>`}
+function pFM(f){const q=Object.keys(FM).filter(k=>!(f.up||{})[k]);
+  return `<h3>Mejoras de este piso</h3>${q.length?`<div class="acts" style="margin-top:6px">${q.map(k=>btn('fup',FM[k].n,`−${eur(FM[k].c)} · ${FM[k].d}`,FM[k].c,`data-f="${f.id}" data-k="${k}"`)).join('')}</div>`:'<p class="mut">Este piso ya lo tiene todo.</p>'}
+  <div class="acts">${btn('verpl',`Mejorar toda la ${f.floor}ª planta`,'',0,`data-n="${f.floor}"`)}</div>`}
+function pMejoras(b){
+  const fl=clamp(st.ui.pl||1,1,b.floors),q=plOf(b,fl),cf=costeF(b),ent=Math.round(cf*.3),full=b.floors>=topeF(b),low=b.cond<50,l=st.loans.find(x=>x.b===b.id),nc=cuota((l?l.p:0)+cf-ent,RATE,TERM);
+  return `<h2>Mejoras</h2><p class="mut">${esc(b.name)}. Las de un piso concreto están al tocar su ventana.</p>
+  <h3>Ampliar el edificio</h3><div class="card"><b>Construir la ${b.floors+1}ª planta</b><p class="mut" style="margin:4px 0">${b.work?`En obras: ${b.work.left===1?'queda 1 mes':`quedan ${b.work.left} meses`}.`:full?`Con ${b.floors} plantas has llegado al tope que permite el ayuntamiento.`:`${b.doors} pisos nuevos a estrenar. Son ${OBRA} meses de obras que molestan, sobre todo a la última planta. Tope: ${topeF(b)} plantas.`}</p>
+  ${b.work||full?'':low?'<p class="neg"><b>Antes hay que rehabilitar: el edificio debe estar al 50 %.</b></p>':`<div class="acts">${btn('planta','Al contado','−'+eur(cf),cf,'data-m="cash"','pri')}${btn('planta',l?'Ampliando la hipoteca':'Con hipoteca',`−${eur(ent)} ahora · cuota ${l?eur(l.c)+' → ':''}${eur(nc)}, a 20 años`,ent,'data-m="loan"')}</div>`}</div>
+  <h3>Por planta</h3><div class="stabs" style="margin:6px 0">${Array.from({length:b.floors},(_,i)=>`<button data-a="verpl" data-n="${i+1}" aria-pressed="${fl===i+1}">${i+1}ª</button>`).join('')}</div>
+  ${Object.entries(PM).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${q[k]?'<span class="chip">Hecho</span>':''}<p class="mut" style="margin:4px 0">${a.d}</p>${q[k]?'':btn('pup',`Hacer en la ${fl}ª planta`,'−'+eur(a.c*b.doors),a.c*b.doors,`data-n="${fl}" data-k="${k}"`)}</div>`).join('')}
+  <h3>De todo el edificio</h3>${Object.entries(AM).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${b.amen[k]?'<span class="chip">Instalado</span>':''}<p class="mut" style="margin:4px 0">${a.d} Mantenimiento ${eur(a.m)}/mes.</p>${b.amen[k]?'':btn('amen','Instalar',`−${eur(a.c(b))}`,a.c(b),`data-k="${k}"`)}</div>`).join('')}`}
 function appCards(b,flats){
   if(!b.apps.length)return '<p class="mut">Nadie más este mes. Vuelve el mes que viene.</p>';
-  return b.apps.map((a,i)=>`<div class="card"><div class="hd">${avatar(a)}<div><b>${esc(a.name)}</b><br><span class="mut">Ofrece el ${Math.round(a.k*100)} % del precio de mercado</span></div></div>${chips(a.seen)}
-    <div class="acts">${flats.map(f=>btn('rent',flats.length>1?'Al '+lbl(f):'Alquilar aquí',eur(Math.round(market(b,f)*a.k/5)*5)+' al mes',0,`data-i="${i}" data-f="${f.id}"`,'pri')).join('')}</div></div>`).join('')+`<p class="mut">Con más reputación vienen más candidatos y ves mejor sus defectos.</p>`}
+  return b.apps.map((a,i)=>`<div class="card"><div class="hd">${avatar(a)}<div><b>${esc(a.name)}</b><br><span class="mut">Ofrece el ${Math.round(a.k*100)} % del precio de mercado</span></div></div>${chips(a.seen)}${a.pref?`<div class="chips"><span class="chip">${PREF[a.pref]}</span></div>`:''}
+    <div class="acts">${flats.map(f=>btn('rent',flats.length>1?'Al '+lbl(f):'Alquilar aquí',eur(Math.round(market(b,f)*a.k/5)*5)+' al mes'+(fit(b,f,a)>0?' · la planta que quiere':fit(b,f,a)<0?' · no es su planta':''),0,`data-i="${i}" data-f="${f.id}"`,'pri')).join('')}</div></div>`).join('')+`<p class="mut">Todos dejan un mes de fianza. Con más reputación vienen más candidatos y ves mejor sus defectos.</p>`}
 function pCand(b){const e=b.flats.filter(f=>!f.t);
   return `<h2>Candidatos</h2><p class="mut">${e.length?`${e.length} piso${e.length>1?'s':''} libre${e.length>1?'s':''} en ${esc(b.name)}`:'No tienes pisos libres en este edificio.'}</p>`+(e.length?appCards(b,e):'')}
 function pEdif(b){
@@ -512,8 +586,7 @@ function pEdif(b){
   <div class="row"><span>Valor de venta</span><b>${eur(value(b))}</b></div>
   <div class="acts">${btn('rehab','Rehabilitar fachada',`−${eur(b.flats.length*700)} · +35 % estado`,b.flats.length*700,b.cond>=95?'disabled':'')}</div>
   ${loan?pLoan(loan):''}
-  <h3>Mejoras</h3>${Object.entries(AM).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${b.amen[k]?'<span class="chip">Instalado</span>':''}<p class="mut" style="margin:4px 0">${a.d} Mantenimiento ${eur(a.m)}/mes.</p>${b.amen[k]?'':btn('amen','Instalar',`−${eur(a.c(b))}`,a.c(b),`data-k="${k}"`)}</div>`).join('')}
-  <h3>Vender</h3><div class="acts">${st.buildings.length>1?btn('sell',st.ui.arm==='sell'?'Pulsa otra vez para vender':'Vender el edificio',`+${eur(value(b)*.95-debt)} netos${debt?', tras cancelar la hipoteca':''}`,0,'','warn'):'<p class="mut">No puedes vender tu único edificio.</p>'}</div>`}
+  <h3>Vender</h3><div class="acts">${b.work?'<p class="mut">No puedes venderlo hasta que acaben las obras.</p>':st.buildings.length>1?btn('sell',st.ui.arm==='sell'?'Pulsa otra vez para vender':'Vender el edificio',`+${eur(value(b)*.95-debt)} netos${debt?', tras cancelar la hipoteca':''}`,0,'','warn'):'<p class="mut">No puedes vender tu único edificio.</p>'}</div>`}
 function pLoan(l){
   const mode=st.ui.am||'cuota',paid=100*(1-l.p/l.p0);
   const prev=x=>{if(x>=l.p)return 'la liquidas';const t={...l};amort(t,x,mode);return mode==='plazo'?`plazo → ${plazo(t.n)}`:`cuota → ${eur(t.c)}`};
@@ -545,8 +618,8 @@ function render(){
   const occ=b.flats.filter(f=>f.t).length;
   document.getElementById('stage').innerHTML=`<div class="cap"><b>${esc(b.name)}</b>${BARRIOS[b.barrio].n} · ${occ}/${b.flats.length} ocupados</div>`+facade(b);
   const n=st.inbox.filter(evOk).length,free=b.flats.filter(f=>!f.t).length;
-  const tabs=[['piso','Piso'],['cand','Candidatos'+(free?`<span class="badge">${free}</span>`:'')],['edif','Edificio'],['avisos','Avisos'+(n?`<span class="badge">${n}</span>`:'')]];
-  const body={piso:pPiso,cand:pCand,edif:pEdif,avisos:pAvisos,comprar:pComprar}[st.ui.tab](b);
+  const tabs=[['piso','Piso'],['cand','Candidatos'+(free?`<span class="badge">${free}</span>`:'')],['edif','Edificio'],['mej','Mejoras'],['avisos','Avisos'+(n?`<span class="badge">${n}</span>`:'')]];
+  const body={piso:pPiso,cand:pCand,edif:pEdif,mej:pMejoras,avisos:pAvisos,comprar:pComprar}[st.ui.tab](b);
   document.getElementById('side').innerHTML=`<div class="stabs">${tabs.map(([k,l])=>`<button data-a="tab" data-t="${k}" aria-pressed="${st.ui.tab===k}">${l}</button>`).join('')}</div>`+body;
   document.getElementById('log').innerHTML=`<h2>Diario de la comunidad</h2><div class="logs">${st.log.length?st.log.map(l=>`<div class="card"><b>${fecha(l.m)}</b><div class="money"><span class="pos">+${eur(l.inc)}</span><span class="neg">−${eur(l.exp)}</span></div>${l.hip?`<span class="mut">de los gastos, ${eur(l.hip)} son hipoteca</span>`:''}<ul>${l.lines.length?l.lines.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Un mes sin sobresaltos.</li>'}</ul></div>`).join(''):`<div class="card">Acabas de comprar tu primer edificio, ${esc(st.buildings[0].name)}, por ${eur(st.first.price)}. Pusiste ${eur(st.first.price-st.first.loan)} de entrada y el banco te prestó ${eur(st.first.loan)} al 3,5 % a 20 años: ${eur(cuota(st.first.loan,RATE,TERM))} al mes. Llena los pisos vacíos para cubrir la cuota, vigila el ruido y pulsa <b>Pasar mes</b>.</div>`}</div>
   <div class="acts">${btn('reset',st.ui.arm==='reset'?'Pulsa otra vez: se borra la partida':'Nueva partida','',0,'','warn')}</div>`;
@@ -554,13 +627,13 @@ function render(){
   document.getElementById('next').disabled=!!st.over;
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
 }
-function toast(s){const el=document.getElementById('toast');el.innerHTML=`<div class="toast">${esc(s)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>el.innerHTML='',2600)}
+function toast(s){const el=document.getElementById('toast');el.innerHTML=`<div class="toast">${esc(s)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>el.innerHTML='',s.length>60?5000:2600)}
 
 function act(a,d){
   const b=B(),f=d.f&&F(b,d.f),t=f&&f.t,arm=st.ui.arm;st.ui.arm=null;
   const pay=c=>{if(st.money<c){toast('No hay dinero suficiente');return false}st.money-=c;return true};
   switch(a){
-    case 'sel':st.ui.f=d.f;st.ui.tab='piso';break;
+    case 'sel':st.ui.f=d.f;st.ui.mv=null;st.ui.tab='piso';break;
     case 'tab':st.ui.tab=d.t;break;
     case 'bld':st.ui.b=+d.i;st.ui.f=null;if(st.ui.tab==='comprar')st.ui.tab='piso';break;
     case 'next':if(!st.over)sim();break;
@@ -569,9 +642,15 @@ function act(a,d){
     case 'insul':if(pay(1500)){f.insul=true;mood([f],5);toast('Piso '+lbl(f)+' insonorizado')}break;
     case 'up':t.rent=Math.round(t.rent*1.05/5)*5;mood([f],-7);break;
     case 'down':t.rent=Math.round(t.rent*.95/5)*5;mood([f],6);break;
-    case 'out':if(pay(t.rent*2)){toast(t.name+' deja el piso');f.t=null;st.rep=clamp(st.rep-3,0,100)}break;
+    case 'out':if(pay(t.rent*2)){const z=salida(f);st.money+=z.x;toast(t.name+' deja el piso. '+z.txt);st.rep=clamp(st.rep-3,0,100)}break;
     case 'reform':if(pay(2800))f.cond=100;break;
-    case 'rent':{const p=b.apps[+d.i];if(p&&f&&!f.t){p.rent=Math.round(market(b,f)*p.k/5)*5;p.happy=clamp(p.happy+(f.cond-55)/5,20,90);f.t=p;b.apps.splice(+d.i,1);st.ui.f=f.id;st.ui.tab='piso';toast(p.name+' entra a vivir en el '+lbl(f))}break}
+    case 'rent':{const p=b.apps[+d.i];if(p&&f&&!f.t){p.rent=Math.round(market(b,f)*p.k/5)*5;p.happy=clamp(p.happy+(f.cond-55)/5,20,90);f.t=p;fianza(f);b.apps.splice(+d.i,1);st.ui.f=f.id;st.ui.tab='piso';toast(p.name+' entra a vivir en el '+lbl(f))}break}
+    case 'mv':st.ui.mv=st.ui.mv===d.f?null:d.f;break;
+    case 'mudar':{const g=F(b,d.g);if(t&&g&&g!==f&&pay(MUD)){const n=first(t),o=g.t&&first(g.t);mudar(b,f,g);st.ui.mv=null;st.ui.f=g.id;toast(o?`${n} y ${o} se cambian el piso`:`${n} se muda al ${lbl(g)}`)}break}
+    case 'fup':{const u=FM[d.k];if(f&&!(f.up||{})[d.k]&&pay(u.c)){(f.up=f.up||{})[d.k]=true;mood([f],6);toast(`${u.n} en el ${lbl(f)}`)}break}
+    case 'verpl':st.ui.pl=+d.n;st.ui.tab='mej';break;
+    case 'pup':{const u=PM[d.k],n=+d.n;if(!plOf(b,n)[d.k]&&pay(u.c*b.doors)){b.pl=b.pl||{};(b.pl[n]=b.pl[n]||{})[d.k]=true;mood(b.flats.filter(x=>x.floor===n),4);toast(`${u.n} en la ${n}ª planta`)}break}
+    case 'planta':{if(b.work||b.floors>=topeF(b)||b.cond<50)break;const c=costeF(b),e=d.m==='cash'?c:Math.round(c*.3);if(pay(e)){if(c>e){const l=st.loans.find(x=>x.b===b.id);if(l){l.p+=c-e;l.p0+=c-e;l.n=TERM;l.c=cuota(l.p,l.r,TERM)}else st.loans.push(newLoan(b.id,c-e))}b.work={left:OBRA,cost:c};toast('Empiezan las obras en '+b.name)}break}
     case 'amen':{const c=AM[d.k].c(b);if(pay(c)){b.amen[d.k]=true;mood(b.flats,4);toast(AM[d.k].n+' en marcha')}break}
     case 'rehab':if(pay(b.flats.length*700)){b.cond=clamp(b.cond+35,0,100);mood(b.flats,4)}break;
     case 'sell':if(arm!=='sell'){st.ui.arm='sell';break}{st.money+=value(b)*.95-debtOf(b.id);st.loans=st.loans.filter(x=>x.b!==b.id);st.inbox=st.inbox.filter(e=>e.bid!==b.id);st.stories=st.stories.filter(x=>x.bid!==b.id);toast('Vendido '+b.name);st.buildings.splice(st.ui.b,1);st.ui.b=0;st.ui.f=null}break;
@@ -593,7 +672,7 @@ function newGame(){
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&!el.disabled)act(el.dataset.a,el.dataset)});
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.cell');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('sel',el.dataset)}});
-function start(d){let s=d&&d.st;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}if(s&&s.v===1&&s.buildings&&s.buildings.length){st=s;st.ui.arm=null;st.stories=st.stories||[];st.loans=st.loans.map(l=>l.p!=null?l:(()=>{const P=Math.round(l.left/1.25),n=Math.max(12,Math.ceil(l.left/l.cuota));return{b:l.b,p:P,p0:P,r:RATE,n,c:cuota(P,RATE,n),int:0}})());st.first=st.first||{price:0,loan:0};st.buildings.forEach(b=>{b.rel=b.rel||[];b.flats.forEach(f=>{if(f.t&&!f.t.id){f.t.id=uid('t');f.t.hist=[];f.t.done=[]}});b.apps.forEach(a=>{if(!a.id)a.id=uid('t')})})}else newGame();render()}
+function start(d){let s=d&&d.st;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}if(s&&s.v===1&&s.buildings&&s.buildings.length){st=s;st.ui.arm=null;st.stories=st.stories||[];st.loans=st.loans.map(l=>l.p!=null?l:(()=>{const P=Math.round(l.left/1.25),n=Math.max(12,Math.ceil(l.left/l.cuota));return{b:l.b,p:P,p0:P,r:RATE,n,c:cuota(P,RATE,n),int:0}})());st.first=st.first||{price:0,loan:0};st.buildings.forEach(b=>{b.rel=b.rel||[];b.pl=b.pl||{};b.base=b.base||b.floors;b.flats.forEach(f=>{f.up=f.up||{};if(f.t&&f.t.dep===undefined)fianza(f);if(f.t&&f.t.pref===undefined)f.t.pref=genPref(f.t.tr);if(f.t&&!f.t.id){f.t.id=uid('t');f.t.hist=[];f.t.done=[]}});b.apps.forEach(a=>{if(a.pref===undefined)a.pref=genPref(a.tr);if(!a.id)a.id=uid('t')})})}else newGame();render()}
 window.claude?.hot?.snapshot(()=>({st}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
