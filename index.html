@@ -212,7 +212,12 @@ const CIU=c=>CIUDADES[c]||CIUDADES.vigo;
 const sitio=b=>BARRIOS[b.barrio].n+' · '+CIU(b.city).n;
 /* tipo de las hipotecas nuevas según el año */
 const TIPOS=[[1970,.09],[1975,.13],[1980,.16],[1990,.155],[1992,.13],[1994,.105],[1996,.085],[1997,.065],[1998,.055],[1999,.045],[2000,.055],[2003,.035],[2006,.048],[2009,.03],[2016,.02],[2022,.03],[2023,.04]];
-const tipo=()=>{const y=YN();if(y>=2027)return RATE;let r=TIPOS[0][1];for(const [a,x] of TIPOS)if(y>=a)r=x;return r};
+/* dificultad: 0 fácil (como al principio), 1 normal, 2 difícil */
+const DIF=[{n:T('Fácil','Easy'),pay:0,va:.25,cost:1,rep:1,int:0,pen:0,d:T('Como hasta ahora: si no contestas un aviso no pasa nada grave.','As before: ignoring a notice does no real harm.')},
+  {n:T('Normal','Normal'),pay:.03,va:.35,cost:1.2,rep:.8,int:.005,pen:1,d:T('Si no contestas los avisos, los vecinos se enfadan y baja la reputación. Obras y averías más caras y más impagos.','Ignore notices and neighbours get upset and your reputation drops. Repairs cost more and more tenants pay late.')},
+  {n:T('Difícil','Hard'),pay:.07,va:.5,cost:1.4,rep:.6,int:.015,pen:2,d:T('Hay que leerlo todo: muchos impagos, obras caras, el banco cobra más y no contestar sale muy caro.','Read everything: lots of unpaid rent, expensive works, the bank charges more and ignoring notices hurts.')}];
+const DF=()=>DIF[st.dif??0];
+const tipo=()=>DF().int+(()=>{const y=YN();if(y>=2027)return RATE;let r=TIPOS[0][1];for(const [a,x] of TIPOS)if(y>=a)r=x;return r})();
 /* mantenimiento: cada parte del edificio tiene una vida útil en años */
 const EL={
   escalera:{n:T('Pintar escalera y portal','Paint the stairs and entrance'),v:5,c:b=>b.flats.length*150,mal:T('La escalera está descuidada: baja poco a poco el ánimo de todos.',"The stairwell looks shabby: everyone's mood slowly drops.")},
@@ -287,7 +292,8 @@ function market(b,f){const Bq=BARRIOS[b.barrio];let r=560*(st.mk||1)*Bq.mul*CIU(
   if(a.ascensor)r*=f.floor>=2?1.08:1.02;if(a.azotea)r*=1.04;if(a.lavanderia)r*=1.02;if(a.portero)r*=1.05;if(a.fibra)r*=1.02;if(a.bicis)r*=1.01;if(f.insul)r*=1.03;upsOf(b,f).forEach(u=>r*=u.r);return Math.round(r/5)*5}
 function val(n,barrio,cond,am,city){return (st.mk||1)**1.5*n*30000*BARRIOS[barrio].price*CIU(city).p*(.5+cond/200)*(1+am*.04)}
 const value=b=>val(b.flats.length,b.barrio,b.cond,Object.keys(b.amen).filter(k=>b.amen[k]).reduce((s,k)=>s+(AM[k].v||1),0),b.city)+invest(b)*.7+(b.work?b.work.cost*.8:0);
-function upkeep(b){const n=b.flats.length;let c=n*45+b.floors*30+n*25;for(const k in b.amen)if(b.amen[k])c+=AM[k].m;if(b.amen.solar)c-=n*22;if(b.amen.lavanderia)c-=b.flats.filter(f=>f.t).length*14;for(const fl in b.pl||{})if(b.pl[fl].ventanas)c-=b.doors*12;return Math.round(c)}
+function upkeep(b){return Math.round(upkeep0(b)*DF().cost)}
+function upkeep0(b){const n=b.flats.length;let c=n*45+b.floors*30+n*25;for(const k in b.amen)if(b.amen[k])c+=AM[k].m;if(b.amen.solar)c-=n*22;if(b.amen.lavanderia)c-=b.flats.filter(f=>f.t).length*14;for(const fl in b.pl||{})if(b.pl[fl].ventanas)c-=b.doors*12;return Math.round(c)}
 
 function genTraits(b){const w={ruidoso:3,musico:1.5,ninos:3,perro:3,sensible:3,teletrab:3,jubilado:3,alergico:2,estud:2,manitas:2,moroso:2.5,amable:2.5,exigente:2,tranquilo:3,conflictivo:1.5};
   if(b.barrio==='uni'){w.estud=9;w.musico=3}if(b.barrio==='afueras'){w.ninos=8;w.perro=5}if(b.barrio==='centro'){w.teletrab=6;w.exigente=5;w.jubilado=4}if(b.barrio==='puerto'){w.moroso=4;w.manitas=4;w.ruidoso=4}for(const [k,x] of Object.entries(CIU(b.city).tr||{}))w[k]+=x;
@@ -517,7 +523,7 @@ function storyTick(lines){
     st.stories.filter(s=>s.bid===b.id&&s.at<=st.m&&!st.inbox.some(e=>e.sid===s.id)).forEach(s=>fire(b,s,lines));
     if(st.stories.filter(s=>s.bid===b.id).length<2&&R()<.5)startStory(b,lines)})}
 
-function repAdd(x,w){if(x>0&&st.rep>70)x*=(100-st.rep)/30;const r0=st.rep;st.rep=clamp(st.rep+x,0,100);const d=st.rep-r0;if(d){st.rw=st.rw||{};st.rw[w]=(st.rw[w]||0)+d}}
+function repAdd(x,w){if(x>0)x*=DF().rep;if(x>0&&st.rep>70)x*=(100-st.rep)/30;const r0=st.rep;st.rep=clamp(st.rep+x,0,100);const d=st.rep-r0;if(d){st.rw=st.rw||{};st.rw[w]=(st.rw[w]||0)+d}}
 function ciclo(lines){
   if(!st.cyc&&st.m>=24){const r=R();if(r<.018){st.cyc={k:'crisis',left:18+Math.floor(R()*13)};lines.push(T('Empieza una crisis inmobiliaria: bajan los alquileres de mercado y el precio de los edificios.',"A property crisis begins: market rents and building prices are falling."))}
     else if(r<.03){st.cyc={k:'auge',left:12+Math.floor(R()*13)};lines.push(T('El mercado está en auge: suben los alquileres y el precio de los edificios.',"The market is booming: rents and building prices are rising."))}}
@@ -551,14 +557,17 @@ let pendingNotes=[];
 function note(s){pendingNotes.push(s);toast(s)}
 function addEv(type,b,data){st.inbox.push(Object.assign({id:'e'+Math.floor(R()*1e9).toString(36),type,bid:b.id},data))}
 function evOk(e){const b=getB(e.bid);if(!b)return false;const d=EV[e.type];return!d.ok||d.ok(e,b)}
-const evCost=(e,b,c)=>EV[e.type].com&&b?Math.round(c*sh(b)):c;
+const evCost=(e,b,c)=>{c=c>0?Math.round(c*DF().cost):c;return EV[e.type].com&&b?Math.round(c*sh(b)):c};
 function resolve(e,i){const b=getB(e.bid),d=EV[e.type];if(b&&evOk(e)){const o=d.opts(b,e)[i];st.money-=evCost(e,b,o[1]);d.apply(e,b,i)}st.inbox=st.inbox.filter(x=>x.id!==e.id)}
 
 /* ---------- month ---------- */
 function sim(){
   pendingNotes=[];
-  [...st.inbox].forEach(e=>resolve(e,defOf(e)));
-  const lines=[...pendingNotes];let inc=0,exp=0;
+  const sinC=st.inbox.length,pen=DF().pen;
+  [...st.inbox].forEach(e=>{const b=getB(e.bid);resolve(e,defOf(e));
+    if(pen&&b){const fl=b.flats.filter(f=>f.t&&!f.ow&&(e.f==null||f.id===e.f||f.id===e.g||e.tid&&f.t.id===e.tid));mood(fl.length?fl:b.flats.filter(f=>f.t&&!f.ow),-4*pen);repAdd(-.4*pen,T('avisos sin contestar','notices left unanswered'))}});
+  const lines=[...pendingNotes];
+  if(pen&&sinC)lines.push(T(`Dejaste ${sinC} aviso${sinC>1?'s':''} sin contestar: los vecinos lo notan.`,`You left ${sinC} notice${sinC>1?'s':''} unanswered: the neighbours noticed.`));let inc=0,exp=0;
   st.buildings.forEach(b=>{
     b.flats.forEach(f=>{if(f.ow&&!f.t&&R()<.15)okupar(b,f)});
     b.flats.forEach(f=>{f.cond=clamp(f.cond-(.7+(f.t?sum(f.t,'wear'):0))+(f.t&&has(f.t,'manitas')?1.3:0),5,100)});
@@ -601,7 +610,7 @@ function sim(){
       t.happy=Math.round(clamp(t.happy+d,0,100));t.last=Math.round(d);t.why=why;t.months++;if(t.months%12===0){if(!t.ant)t.rent=Math.round(t.rent*1.02/5)*5;if(t.happy>=50)repAdd(.3,T('vecinos que siguen a gusto','neighbours who are still happy'))}if(t.calm>0)t.calm--;
       if(t.months>=2)t.seen=[...t.tr];
       if(f.ow)return;
-      let p=.96+sum(t,'pay');if(t.happy<30)p-=.12;if(st.cyc&&st.cyc.k==='crisis')p-=.04;
+      let p=.96-DF().pay+sum(t,'pay');if(t.happy<30)p-=.12;if(st.cyc&&st.cyc.k==='crisis')p-=.04;
       if(R()<p){inc+=t.rent;if(t.plan&&t.debt>0){const x=Math.min(t.debt,Math.round(t.rent*.5));t.debt-=x;inc+=x;if(!t.debt)t.plan=false}}
       else{t.debt+=t.rent;lines.push(T(`${t.name} (${lbl(f)}, ${b.name}) no ha pagado`,`${t.name} (${lbl(f)}, ${b.name}) hasn't paid`))}
       if(t.debt>=t.rent*2&&t.flag<st.m&&!st.inbox.some(e=>e.type==='deuda'&&e.f===f.id)){t.flag=st.m+1;addEv('deuda',b,{f:f.id})}
@@ -610,7 +619,7 @@ function sim(){
     });
     occ.forEach(f=>{const t=f.t;if(!t)return;
       if(f.ow){if(t.happy<12||R()<.006){if(t.own)f.ow.vive=false;f.t=null}return}
-      if(t.happy<12||(t.happy<28&&R()<.25)||R()<.006){
+      if(t.happy<12||(t.happy<28&&R()<DF().va)||R()<.006){
         const z=salida(f,t.end>st.m+1);inc+=z.x;lines.push(T(`${t.name} se ha ido del ${lbl(f)} (${b.name}). ${z.txt}`,`${t.name} has moved out of ${lbl(f)} (${b.name}). ${z.txt}`));
         if(t.happy<25)repAdd(-1,T('vecinos que se van descontentos','unhappy neighbours moving out'));f.t=null}});
     exp+=Math.round(upkeep(b)*sh(b));
@@ -986,6 +995,7 @@ function act(a,d){
     case 'reset':if(arm!=='reset'){st.ui.arm='reset';break}newGame();break;
     case 'newgame':newGame();break;
     case 'modo':if(st.choices)st.modo=d.m;break;
+    case 'dif':if(st.choices&&DIF[+d.i]){st.dif=+d.i;st.choices=INICIOS();st.market=genMarket()}break;
     case 'elegir':{const nb=st.choices[+d.i];if(!nb)break;let q=deal(nb);if(st.modo!=='edificio'){const p=dealPiso(nb);comunidad(nb,[p.f]);q=p}delete nb.pitch;st.buildings=[nb];st.loans=[newLoan(nb.id,q.loan)];st.first={price:q.price,loan:q.loan,r:tipo()};st.money=q.cash;st.choices=null;st.ui={b:0,f:null,tab:'piso',arm:null};scrollTo(0,0);toast(T('¡Ya tienes tu primer edificio!','Your first building is yours!'));break}
     case 'close':st.modal=null;break;
     case 'lang':try{localStorage.setItem('rellano-lang',T('en','es'));localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}location.reload();return;
@@ -996,6 +1006,7 @@ function act(a,d){
 }
 /* novedades: añadir una entrada nueva arriba en cada versión que se suba */
 const NOV=[
+  {n:15,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Dificultad y versión en inglés',"Difficulty levels and English version"),l:T(['Al empezar partida eliges Fácil, Normal o Difícil. En Normal y Difícil, dejar avisos sin contestar enfada a los vecinos y baja la reputación; hay más impagos, las obras salen más caras y el banco cobra más en Difícil.','Las partidas que ya tenías siguen en Fácil, como hasta ahora.','El juego ya está en inglés: botón EN/ES arriba a la derecha.'],['When you start a game you choose Easy, Normal or Hard. On Normal and Hard, leaving notices unanswered upsets the neighbours and lowers your reputation; more tenants pay late, works cost more and, on Hard, the bank charges more.','Games you already had stay on Easy, as before.','The game is now in English: EN/ES button at the top right.'])},
   {n:14,f:T('20 de diciembre de 2026',"20 December 2026"),t:T('Cada cosa en su época y obras a la vista',"Each thing in its time, and building work you can see"),l:T(['Lo que todavía no existe no aparece: el teletrabajo llega en los 2000, los robos de paquetes hacia 2010 y el grupo de mensajes de la escalera en 2012. Las mejoras nuevas salen en el diario el año en que llegan.','Antes de 2000 hay lavadero en la azotea en vez de lavandería.','Los contratos siguen la ley de cada época: renta antigua con prórroga forzosa hasta 1985, duración pactada después, 5 años desde 1995, 3 años desde 2013 y otra vez 5 desde 2019.','Las obras se ven en la fachada mientras duran: andamio y lona en la fachada, cartel en el portal, contenedor en la acera y pisos «en obras». Molestan un poco a los vecinos.'],["Things that don't exist yet don't show up: remote working arrives in the 2000s, parcel theft around 2010 and the stairwell group chat in 2012. New upgrades are announced in the diary the year they arrive.","Before 2000 there's a washing area on the roof instead of a laundry room.","Leases follow the law of each era: old-style controlled rent with compulsory extension until 1985, agreed length after that, 5 years from 1995, 3 years from 2013 and 5 again from 2019.","Building work shows on the facade while it lasts: scaffolding and sheeting on the front, a notice in the entrance, a skip on the pavement and flats marked «under works». It bothers the neighbours a little."])},
   {n:13,f:T('20 de diciembre de 2026',"20 December 2026"),t:T('Pisos sueltos y comunidad de propietarios',"Single flats and owners' associations"),l:T(['Puedes empezar con un solo piso o con un edificio entero.','Con un piso entras en una comunidad de propietarios: pagas tu parte de los gastos y de las obras comunes, y en la junta cada piso es un voto.','Hay obras que necesitan mayoría simple, otras un tercio y otras tres quintos. Con bastantes pisos decides tú; si no, vota la junta.','Puedes comprar pisos en el mercado u ofrecer comprarle el suyo a otro propietario. Con todos los pisos, el edificio es tuyo entero.','Tres retos nuevos: Primera mayoría, De un piso al edificio entero y Llega al euro.','Arreglado: al empezar una partida nueva después de quebrar, la ventana del banco ya se cierra.'],["You can start with just one flat or with a whole building.","With one flat you join an owners' association: you pay your share of the costs and of shared works, and at the owners' meeting each flat is one vote.","Some works need a simple majority, others a third and others three fifths. With enough flats you decide; otherwise the meeting votes.","You can buy flats on the market or offer to buy another owner's flat. Own every flat and the whole building is yours.","Three new challenges: First majority, From one flat to the whole building and Hello, euro.","Fixed: when starting a new game after going bust, the bank window now closes."])},
   {n:12,f:T('20 de diciembre de 2026',"20 December 2026"),t:T('Desde 1970, por toda España',"From 1970, all over Spain"),l:T(['Las partidas nuevas empiezan en 1970, o en 1990 si prefieres una más corta. Se paga en pesetas hasta que llega el euro en 2002, con los precios de cada época.','Hay edificios en Vigo, Madrid, Barcelona, Sevilla, Burgos, Salamanca, Málaga y Las Palmas, cada uno con su fachada.','Los edificios envejecen: en la pestaña Edificio ves cuándo toca pintar la escalera, la cubierta, la fachada, la electricidad o las tuberías.','Algunas mejoras llegan con los años: el aire acondicionado en 1990, la fibra en 2012, las placas solares en 2019.','Después del primer año puedes pasar 3 meses o un año de golpe; se para si llega un aviso importante.','El menú de cada piso es igual para todos: lo que no se puede hacer sale apagado y dice por qué.','Las partidas empezadas siguen igual, en Vigo y con euros.'],["New games start in 1970, or in 1990 if you'd like a shorter one. You pay in pesetas until the euro arrives in 2002, with the prices of each era.","There are buildings in Vigo, Madrid, Barcelona, Seville, Burgos, Salamanca, Málaga and Las Palmas, each with its own facade.","Buildings age: the Building tab shows when the stairwell, roof, facade, wiring or pipes are due.","Some upgrades arrive over the years: air conditioning in 1990, fibre in 2012, solar panels in 2019.","After the first year you can skip 3 months or a whole year at once; it stops if an important notice comes in.","Every flat has the same menu: whatever you can't do is greyed out and says why.","Games already under way stay as they were, in Vigo and in euros."])},
@@ -1029,6 +1040,8 @@ function dealPiso(b){const f=elegirF(b),price=pisoPrice(b,f),loan=Math.round(pri
 function pElegir(){const pz=st.modo!=='edificio';return `<h2>${pz?T('Elige tu primer piso','Choose your first flat'):T('Elige tu primer edificio','Choose your first building')}</h2>
   <div class="stabs" style="margin:0 0 10px">${[[1970,T('Empezar en 1970 · partida larga','Start in 1970 · long game')],[1990,T('Empezar en 1990','Start in 1990')]].map(([y,l])=>`<button data-a="anio" data-y="${y}" aria-pressed="${st.y0===y}">${l}</button>`).join('')}</div>
   <div class="stabs" style="margin:0 0 10px">${[['piso',T('Empezar con un piso','Start with one flat')],['edificio',T('Comprar un edificio entero','Buy a whole building')]].map(([k,l])=>`<button data-a="modo" data-m="${k}" aria-pressed="${(st.modo||'piso')===k}">${l}</button>`).join('')}</div>
+  <div class="stabs" style="margin:0 0 10px">${DIF.map((x,i)=>`<button data-a="dif" data-i="${i}" aria-pressed="${(st.dif??1)===i}">${x.n}</button>`).join('')}</div>
+  <p class="mut">${DIF[st.dif??1].d}</p>
   ${pz?T('<p class="mut">Compras un piso en una comunidad de propietarios. Ve comprando más pisos del edificio para tener mayoría en la junta y, al final, quedártelo entero.</p>','<p class="mut">You buy a flat in an owners\' association. Keep buying more flats in the building to win a majority at the owners\' meeting and, in the end, own the whole thing.</p>'):''}
   <p class="mut">${st.y0<2002?T(`Se paga en pesetas hasta que llegue el euro en 2002. `,`You pay in pesetas until the euro arrives in 2002. `):''}${T('Los edificios envejecen y llegan inventos nuevos según pasan los años.','Buildings age and new inventions arrive as the years go by.')}</p>
   <p>${T(`Es ${MESES[0]} de ${st.y0}. Tienes ${eur(AHORRO)} ahorrados. El banco financia el 70 % al ${pct(tipo())} a 20 años y la entrada sale de tus ahorros.`,`It's ${MESES[0]} ${st.y0}. You have ${eur(AHORRO)} in savings. The bank lends 70 % at ${pct(tipo())} over 20 years and the deposit comes out of your savings.`)}</p>
@@ -1047,7 +1060,7 @@ function pElegir(){const pz=st.modo!=='edificio';return `<h2>${pz?T('Elige tu pr
   <div class="row"><span>${T('Si lo llenas, aprox.','If you fill it, approx.')}</span><b>${eur(d.full)}${T('/mes','/month')}</b></div><div class="row"><span>${T('Gastos de comunidad','Running costs')}</span><b class="neg">${eur(upkeep(b))}${T('/mes','/month')}</b></div>
   <div class="acts">${btn('elegir',T('Comprar este','Buy this one'),'',0,`data-i="${i}"`,'pri')}</div></div>`}).join('')}</div>`}
 function newGame(){
-  st={v:1,y0:1970,m:0,money:15000,rep:50,buildings:[],stories:[],inbox:[],log:[],loans:[],market:[],modal:null,won:false,over:false,ui:{b:0,f:null,tab:'piso',arm:null},nov:NOVULT};
+  st={v:1,y0:1970,m:0,money:15000,rep:50,buildings:[],stories:[],inbox:[],log:[],loans:[],market:[],dif:1,modal:null,won:false,over:false,ui:{b:0,f:null,tab:'piso',arm:null},nov:NOVULT};
   st.choices=INICIOS();
   st.market=genMarket();
 }
