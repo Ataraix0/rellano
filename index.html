@@ -524,7 +524,7 @@ function facade(b){
   s+=rc(x0,yT,bw,bh,BR);
   for(let y=yT,r=0;y<gy;y+=8,r++){s+=rc(x0,y+6,bw,2,MOR,'.5');for(let x=x0+(r%2?0:12);x<x0+bw-24;x+=24){s+=rc(x,y,2,6,MOR,'.5');const k=(x*13+y*7+hb)%11;if(k<2)s+=rc(x+2,y,22,6,BR2);else if(k===3)s+=rc(x+2,y,22,6,BR3)}}
   // edificio viejo: ladrillos caídos y manchas
-  if(b.cond<45){const n=Math.ceil((45-b.cond)/4);for(let i=0;i<n;i++){const h=hsh(b.id+i),px=x0+P+h%(bw-2*P-40),py=yT+20+(h>>8)%(bh-G-40);s+=rc(px,py,24,6,shade(BR,.55))+rc(px+12,py+8,22,6,shade(BR,.6))+rc(px+4,py+14,2,18,INK,'.35')+rc(px+6,py+30,2,10,INK,'.35')}}
+  if(b.cond<45){const n=Math.ceil((45-b.cond)/4);for(let i=0;i<n;i++){const h=hsh(b.id+i),px=x0+P+h%(bw-2*P-40),py=yT+20+(h>>>8)%(bh-G-40);s+=rc(px,py,24,6,shade(BR,.55))+rc(px+12,py+8,22,6,shade(BR,.6))+rc(px+4,py+14,2,18,INK,'.35')+rc(px+6,py+30,2,10,INK,'.35')}}
   [x0,x0+bw-P].forEach(px=>{s+=rc(px,yT,P,bh,PD);for(let y=yT;y<yG;y+=16)s+=rc(px,y+14,P,2,PD3)+rc(px+16,y,4,14,PD2)});
   // cornisa
   s+=rc(x0-14,yT-26,bw+28,10,PD)+rc(x0-14,yT-16,bw+28,4,PD2)+rc(x0-8,yT-12,bw+16,12,PD)+rc(x0-14,yT-28,bw+28,2,'#fff6e0');
@@ -565,7 +565,7 @@ function facade(b){
     const fr=pq.ventanas?'#41a6f6':'#f4f4f4';
     g+=rc(wx-6,wy-2,ww+12,wh+4,INK)+rc(wx-4,wy,ww+8,wh,fr);
     if(t){const cc=CORT[hf%CORT.length];
-      g+=rc(wx,wy+4,ww,wh-8,PARED[(hf>>3)%PARED.length])+rc(wx,wy+4,ww,22,'#fff3d0','.45');
+      g+=rc(wx,wy+4,ww,wh-8,PARED[(hf>>>3)%PARED.length])+rc(wx,wy+4,ww,22,'#fff3d0','.45');
       g+=rc(wx+64,wy+14,22,16,INK)+rc(wx+66,wy+16,18,12,'#3b5dc9')+rc(wx+66,wy+22,18,6,'#38b764')+rc(wx+18,wy+4,2,10,INK)+rc(wx+12,wy+14,14,8,'#ef7d57')+rc(wx+14,wy+22,10,2,'#fff3c4');
       g+=sprite(t,wx+32,wy+wh-49,3);
       if(has(t,'perro'))g+=pix(['.bb.......','bbbb....b.','bKbbbbbbb.','bbbbbbbbb.','..bbbbbbb.','..b.b.b.b.'],wx+64,wy+wh-16,2,{b:'#a0603a',K:INK});
@@ -584,7 +584,7 @@ function facade(b){
     if(up.balcon){const by=wy+wh-26;g+=rc(wx-14,wy+wh+2,ww+28,8,PD2)+rc(wx-14,wy+wh+10,ww+28,2,INK,'.4')+rc(wx-14,by,ww+28,4,INK);
       for(let x=wx-12;x<wx+ww+14;x+=8)g+=rc(x,by+4,2,24,INK);for(let x=wx-6;x<wx+ww+10;x+=16)g+=rc(x,by+12,6,2,INK)+rc(x+2,by+10,2,6,INK);
       [[wx-10,'#e04060'],[wx+ww-6,'#ffcd75']].forEach(([px,fc])=>g+=rc(px,by-10,14,10,'#b5651d')+rc(px,by-10,14,2,'#d98a3a')+disc(px+7,by-16,8,'#257a4a')+disc(px+5,by-18,5,'#38b764')+rc(px+2,by-22,4,4,fc)+rc(px+9,by-18,4,4,fc)+rc(px+6,by-26,4,4,fc))}
-    else if(t&&hf%4===0){const ty=wy-14,c2=['#257179','#d93a14','#3b5dc9'][(hf>>4)%3];for(let i=0;i<10;i++)g+=rc(wx-8+i*12,ty,12,20,i%2?'#f4f4f4':c2)+rc(wx-6+i*12,ty+20,8,4,i%2?'#f4f4f4':c2);g+=rc(wx-8,ty,120,2,INK,'.5')}
+    else if(t&&hf%4===0){const ty=wy-14,c2=['#257179','#d93a14','#3b5dc9'][(hf>>>4)%3];for(let i=0;i<10;i++)g+=rc(wx-8+i*12,ty,12,20,i%2?'#f4f4f4':c2)+rc(wx-6+i*12,ty+20,8,4,i%2?'#f4f4f4':c2);g+=rc(wx-8,ty,120,2,INK,'.5')}
     if(up.clima)g+=rc(wx+ww+8,wy+40,26,22,INK)+rc(wx+ww+10,wy+42,22,18,'#d8dce4')+[0,1,2].map(i=>rc(wx+ww+12,wy+46+i*4,18,2,'#9aa2b0')).join('')+rc(wx+ww+20,wy+62,2,10,'#6a7888');
     if(f.insul)g+=`<rect x="${wx-8}" y="${wy-4}" width="${ww+16}" height="${wh+8}" fill="none" stroke="#41a6f6" stroke-width="3" stroke-dasharray="8 4"/>`;
     s+=g+'</g>'});
