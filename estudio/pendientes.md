@@ -40,6 +40,7 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 Ya está en el juego:
 
+- Subida del alquiler una vez al año, renta antigua ligada a los precios y quejas por ruido corregidas.
 - Copia de la partida en un archivo (guardar y cargar, en Ajustes).
 - Un día por segundo a ×1 y avisos que no paran el tiempo.
 - Jugar con el teclado (petición de un jugador en itch.io).
