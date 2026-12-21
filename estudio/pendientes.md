@@ -19,10 +19,6 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 ## Del estudio de épocas, sin hacer
 
 7. **Resto del personal**: limpieza, mantenimiento y jardinería. El portero ya existe.
-9. **Ver el edificio de cerca**:
-   - zoom y moverse con las flechas;
-   - vecinos haciendo cosas en las ventanas según sus rasgos;
-   - un día y una noche por mes.
 10. **Comunidad de propietarios**: el presidente de la comunidad.
 11. **Más de la época**:
     - telefonillo, antena colectiva, calefacción y paso al gas natural;
@@ -41,13 +37,11 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
     - un verano en Sevilla sin perder vecinos;
     - edificios en las 8 ciudades.
 
-## Audio
-
-
 ## Hecho recientemente
 
 Ya está en el juego:
 
+- Ver el edificio de cerca: zoom, arrastre, flechas y vecinos haciendo cosas en las ventanas.
 - Música por épocas, con su opción y volumen en Ajustes.
 - Locales del bajo con negocios de cada época, y transporte cercano.
 - Pantalla de Ajustes: idioma, tiempo, ritmo, moneda, sonido, día y noche, texto y dificultad.
