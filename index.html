@@ -148,6 +148,7 @@ body:not(.eligiendo){padding-bottom:76px}.toast{bottom:92px;width:max-content}
 <div id="modal"></div>
 <div id="ajp"></div>
 
+<input type="file" id="copf" accept=".json,application/json" hidden>
 <script>
 {
 /* idioma: español o inglés; cambiarlo recarga la página */
@@ -1562,6 +1563,28 @@ function suena(a,p){if(!au||!son.on)return;const q=foto();if(q.ch){if(a)sfx('cli
   if(q.ret>p.ret)sfx('reto',.75)}
 /* ---------- ajustes ---------- */
 let ajAb=false;
+/* ---------- copia de la partida en un archivo ---------- */
+let copia=null; /* {s, txt}: copia leída a la espera del sí, o {mal} si no vale */
+const conSt=(s,fn)=>{const o=st;st=s;try{return fn()}finally{st=o}};
+const resumen=s=>conSt(s,()=>{const n=s.buildings.length;return T(`${fecha(s.m)} · ${n} edificio${n>1?'s':''} · patrimonio ${eur(wealth())}`,`${fecha(s.m)} · ${n} building${n>1?'s':''} · net worth ${eur(wealth())}`)});
+function guardaCopia(){if(!st||st.choices||!st.buildings.length)return;
+  const u=URL.createObjectURL(new Blob([JSON.stringify({app:'rellano',nov:NOVULT,st})],{type:'application/json'})),a=document.createElement('a');
+  a.href=u;a.download=`rellano-${YN()}-${String(st.m%12+1).padStart(2,'0')}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(T('Descargando la copia','Downloading the copy'))}
+/* el archivo puede venir de otra persona: solo se admite lo que el juego sabe escribir, nada con marcas de página */
+function limpiaCopia(o,h=0){if(h>12)return false;if(typeof o==='string')return o.length<600&&!/[<>"`&\\]/.test(o);if(typeof o==='number')return isFinite(o);if(!o||typeof o!=='object')return true;
+  return Object.keys(o).every(k=>k!=='__proto__'&&k!=='constructor'&&!/[<>"`&\\]/.test(k)&&limpiaCopia(o[k],h+1))}
+function leeCopia(txt){let d;try{d=JSON.parse(txt)}catch(e){}
+  const no=T('Este archivo no es una copia de Rellano o está dañado.','This file is not a Rellano copy, or it is damaged.'),s=d&&d.app==='rellano'&&d.st;
+  if(!s||s.v!==1||!Array.isArray(s.buildings)||!s.buildings.length||s.choices||!['m','money','rep','y0'].every(k=>typeof s[k]==='number')||!['inbox','log','loans','market','stories'].every(k=>Array.isArray(s[k]))||!limpiaCopia(s))return{mal:no};
+  if(d.nov>NOVULT)return{mal:T('La copia es de una versión más nueva del juego. Recarga la página y prueba otra vez.','This copy comes from a newer version of the game. Reload the page and try again.')};
+  try{return{s,txt:resumen(s)}}catch(e){return{mal:no}}}
+/* si algo de la copia hace fallar el juego, se vuelve a la partida que había */
+function cargaCopia(){const s=copia&&copia.s,antes=JSON.stringify(st);if(!s)return;copia=null;s.vel=0;s.ui={b:0,f:null,tab:'piso',arm:null};s.modoT=cfg.modoT;ajAb=false;cam.b=null;
+  try{start({st:s});st.buildings.forEach((b,i)=>{st.ui.b=i;facade(b);pEdif(b)});st.ui.b=0;toast(T('Partida cargada','Game loaded'))}
+  catch(e){st=JSON.parse(antes);ajAb=true;copia={mal:T('La copia está dañada. Sigues con tu partida.','The copy is damaged. Your game is untouched.')}}}
+function pCopia(){return `<p class="mut">${T('La partida vive en este navegador. Con una copia no la pierdes y puedes seguir en otro ordenador o móvil.','Your game lives in this browser. With a copy you won\'t lose it, and you can carry on with another computer or phone.')}</p>
+  ${copia?`<p role="status" ${copia.mal?'class="neg"':''}><b>${copia.mal||copia.txt}</b>${copia.mal||st.choices?'':'<br>'+T(`Sustituye a la partida de ahora: ${resumen(st)}.`,`It replaces your current game: ${resumen(st)}.`)}</p>`:''}
+  <div class="acts">${copia&&copia.s?btn('copiasi',T('Cargar esta partida','Load this game'),'',0,'id="copsi"','pri')+btn('copiano',T('Cancelar','Cancel')):(st.choices?'':btn('copia',T('Guardar copia','Save a copy')))+btn('copiaabrir',T('Cargar copia','Load a copy'),'',0,'id="copab"')}</div>`}
 function pAj(){const g=(k,v,ops,d)=>`<div class="stabs" role="group">${ops.map(([x,l])=>`<button data-a="aj" data-k="${k}" data-v="${x}" aria-pressed="${String(v)===String(x)}">${l}</button>`).join('')}</div>${d?`<p class="mut">${d}</p>`:''}`,h=(t,x)=>`<h3>${t}</h3>${x}`,si=[[1,T('Sí','Yes')],[0,T('No','No')]];
   const mt=st.modoT==='turnos'?'turnos':'reloj',viejo=st.y0<2027,df=st.dif??0;
   return `<div class="over"><div role="dialog" aria-modal="true" aria-labelledby="ajt"><h2 id="ajt" tabindex="-1">${T('Ajustes','Settings')}</h2><p class="mut">${T('Se guardan en este navegador y valen para todas tus partidas.','Saved in this browser, for all your games.')}</p>
@@ -1575,6 +1598,7 @@ function pAj(){const g=(k,v,ops,d)=>`<div class="stabs" role="group">${ops.map((
   ${h(T('Lluvia, nieve y hojas en el aire','Falling rain, snow and leaves'),g('fx',cfg.fx,si,cfg.fx?'':T('El clima sigue contando, pero no se dibuja cayendo.','The weather still matters, it just isn\'t drawn falling.')))}
   ${h(T('Tamaño del texto','Text size'),g('grande',cfg.grande,[[0,'Normal'],[1,T('Grande','Large')]]))}
   ${h(T('Teclado','Keyboard'),`<div class="tecl" id="tecl">${TECLAS().map(([k,d])=>`<span>${k.map(tecla).join('')}</span><span>${d}</span>`).join('')}</div>`)}
+  ${h(T('Copia de la partida','Copy of your game'),pCopia())}
   ${st.choices?'':h(T('Dificultad de esta partida','Difficulty of this game'),g('dif',df,DIF.map((x,i)=>[i,x.n]),DIF[df].d))}
   <div class="acts" style="margin-top:20px">${btn('ajcerrar',T('Listo','Done'),'',0,'id="ajok"','pri')}</div></div></div>`}
 function pintaAj(){const e=document.getElementById('ajp'),b=document.getElementById('aj');if(!e||!b)return;document.body.classList.toggle('grande',!!cfg.grande);
@@ -1629,8 +1653,12 @@ function act(a,d){
   const b=st.choices?null:B(),f=d.f&&F(b,d.f),t=f&&f.t,arm=st.ui.arm;st.ui.arm=null;
   const pay=c=>{if(st.money<c){toast(T('No hay dinero suficiente',"You haven't got enough money"));return false}st.money-=c;return true};
   switch(a){
-    case 'ajustes':ajAb=true;break;
+    case 'ajustes':ajAb=true;copia=null;break;
     case 'ajcerrar':ajAb=false;pintaSon();break;
+    case 'copia':guardaCopia();break;
+    case 'copiaabrir':{const f=document.getElementById('copf');f.value='';f.click();break}
+    case 'copiano':copia=null;break;
+    case 'copiasi':cargaCopia();break;
     case 'aj':ajusta(d.k,d.v);break;
     case 'mas':st.ui.mas=!st.ui.mas;break;
     case 'sel':st.ui.f=d.f;st.ui.mv=null;st.ui.tab='piso';break;
@@ -1707,6 +1735,7 @@ function act(a,d){
 }
 /* novedades: añadir una entrada nueva arriba en cada versión que se suba */
 const NOV=[
+  {n:32,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Guarda una copia de tu partida',"Save a copy of your game"),l:T(['En Ajustes puedes descargar tu partida en un archivo pequeño, por si borras los datos del navegador.','Con «Cargar copia» sigues en otro ordenador o en el móvil. Antes de sustituir la partida que tengas, te pregunta.'],['In Settings you can download your game as a small file, in case you clear your browser data.','With "Load a copy" you can carry on with another computer or on your phone. It asks before replacing the game you have.'])},
   {n:31,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Un día por segundo',"One day per second"),l:T(['A velocidad ×1 pasa un día cada segundo: un mes dura medio minuto y da tiempo a gestionar mientras corre.','Los avisos ya no paran el tiempo: lo paras tú con ⏸, la P o la barra espaciadora. En Ajustes puedes volver a pedir que se pare solo.','Vuelve a verse el amanecer, la tarde y la noche a lo largo del mes.','Si prefieres el ritmo de antes, elige «Un mes por segundo» en Ajustes.'],['At ×1 speed a day passes every second: a month takes half a minute, so you can manage while time runs.','Notices no longer stop the clock: you pause it with ⏸, P or the space bar. Settings lets you bring automatic pauses back.','You can see dawn, dusk and night again as the month goes by.','If you prefer the old pace, choose "One month per second" in Settings.'])},
   {n:30,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Se puede jugar con el teclado',"Play with the keyboard"),l:T(['Muévete por los pisos con W A S D o las flechas, repara con R y habla con H.','Con N saltas al siguiente piso que necesita algo, también en tus otros edificios.','Responde a los avisos con los números, y con F terminas el mes.','La lista completa está en Ajustes o pulsando «?».'],['Move between flats with W A S D or the arrow keys, repair with R and talk with T.','Press N to jump to the next flat that needs something, in your other buildings too.','Answer notices with the number keys, and press F to end the month.','The full list is in Settings, or press "?".'])},
   {n:29,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Personal para el edificio',"Staff for the building"),l:T(['Contrata limpieza, mantenimiento y jardinería en la pestaña Edificio. Los verás trabajar en la calle.','El portal se ensucia más cuantos más vecinos hay: un portal sucio baja el ánimo y trae cucarachas.','El de mantenimiento arregla fugas, ascensor y caldera antes de que te llegue el aviso.','El portero pasa a esa misma lista y ya se le puede despedir. Dos retos nuevos.'],['Hire cleaning, maintenance and gardening in the Building tab. You will see them at work in the street.','The entrance gets dirtier the more neighbours there are: a dirty entrance lowers the mood and brings cockroaches.','Maintenance staff fix leaks, the lift and the boiler before the notice reaches you.','The concierge joins the same list and can now be let go. Two new challenges.'])},
@@ -1776,6 +1805,7 @@ function pElegir(){const pz=st.modo!=='edificio';return `<h2>${pz?T('Elige tu pr
   <div class="row"><span>${T(`Cobras ahora (${b.flats.filter(f=>f.t).length}/${b.flats.length} ocupados)`,`Rent now (${b.flats.filter(f=>f.t).length}/${b.flats.length} occupied)`)}</span><b class="pos">${eur(d.now)}${T('/mes','/month')}</b></div>
   <div class="row"><span>${T('Si lo llenas, aprox.','If you fill it, approx.')}</span><b>${eur(d.full)}${T('/mes','/month')}</b></div><div class="row"><span>${T('Gastos de comunidad','Running costs')}</span><b class="neg">${eur(upkeep(b))}${T('/mes','/month')}</b></div>
   <div class="acts">${btn('elegir',T('Comprar este','Buy this one'),'',0,`data-i="${i}"`,'pri')}</div></div>`}).join('')}</div>`}
+document.getElementById('copf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const fin=c=>{copia=c;pintaAj();const n=document.getElementById(c.s?'copsi':'copab');if(n){n.focus();n.scrollIntoView({block:'center'})}};if(f.size>3e6)return fin(leeCopia(''));f.text().then(t=>fin(leeCopia(t)),()=>fin(leeCopia('')))});
 function newGame(){
   st={v:1,y0:1970,m:0,money:15000,rep:50,buildings:[],stories:[],inbox:[],log:[],loans:[],market:[],dif:1,modoT:cfg.modoT,vel:0,dia:1,modal:null,won:false,over:false,ui:{b:0,f:null,tab:'piso',arm:null},nov:NOVULT};
   st.choices=INICIOS();

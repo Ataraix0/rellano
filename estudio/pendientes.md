@@ -40,6 +40,8 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 Ya está en el juego:
 
+- Copia de la partida en un archivo (guardar y cargar, en Ajustes).
+- Un día por segundo a ×1 y avisos que no paran el tiempo.
 - Jugar con el teclado (petición de un jugador en itch.io).
 - Personal por edificio: limpieza, mantenimiento, jardinería y portero, con suciedad del portal.
 - Ver el edificio de cerca: zoom, arrastre, flechas y vecinos haciendo cosas en las ventanas.
