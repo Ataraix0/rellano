@@ -31,7 +31,7 @@ Start in 1970 with a single flat (or a whole building, if you dare). Choose your
 - **Neighbours with a life of their own**: noisy students, careful pensioners, new babies, friendships and feuds.
 - **A building that ages**: roofs, pipes, wiring and the façade need work every few years — and the scaffolding stays up while they get it.
 - **Grow at your own pace**: single flats, whole buildings, eight Spanish cities, mortgages that inflation slowly melts away.
-- **Time at your own pace**: let the days run at three speeds or play month by month. The clock stops when something important comes up.
+- **Time at your own pace**: let the days run at three speeds or play month by month. If you like, the clock can stop when something important comes up.
 - **Buildings with a past**: derelict blocks, squatted flats, disputed inheritances and listed façades, cheaper if you dare.
 - **Easy, Normal and Hard**, chapters for each era and **15 challenges**.
 
@@ -47,7 +47,7 @@ Empiezas en 1970 con un solo piso (o con un edificio entero, si te atreves). Eli
 - **Vecinos con vida propia**: estudiantes ruidosos, jubilados cuidadosos, bebés, amistades y broncas.
 - **Un edificio que envejece**: cubierta, tuberías, electricidad y fachada piden obras cada pocos años, y el andamio se queda mientras duran.
 - **Crece a tu ritmo**: pisos sueltos, edificios enteros, ocho ciudades españolas e hipotecas que la inflación va encogiendo.
-- **El tiempo, a tu gusto**: deja correr los días a tres velocidades o juega mes a mes. El reloj se para cuando llega algo importante.
+- **El tiempo, a tu gusto**: deja correr los días a tres velocidades o juega mes a mes. Si quieres, el reloj se para cuando llega algo importante.
 - **Edificios con historia**: en ruina, con pisos ocupados, con herencias en litigio o protegidos, más baratos si te atreves.
 - **Fácil, Normal y Difícil**, capítulos de cada época y **15 retos**.
 
