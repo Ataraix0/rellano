@@ -42,6 +42,14 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
     - un verano en Sevilla sin perder vecinos;
     - edificios en las 8 ciudades.
 
+## Audio
+
+14. **Sonido del juego** (ahora no tiene ninguno):
+    - música tranquila, quizá distinta en cada época;
+    - ambiente de calle, lluvia y noche;
+    - efectos: cobro, aviso nuevo, obras, timbre;
+    - botón para silenciar y volumen, y que no suene nada hasta que el jugador pulse algo.
+
 ## Hecho recientemente
 
 Ya está en el juego:
