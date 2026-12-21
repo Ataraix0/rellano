@@ -8,7 +8,8 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 ## itch.io
 
-5. **Subirlo a itch.io** (lo hace Diana con su cuenta). La portada, las capturas, el ZIP y los textos ya están en `itch/`. Después de cada versión nueva hay que rehacer `rellano.zip`.
+5. **Mantener itch.io al día**: ya es público en https://ataraix.itch.io/rellano. Con cada versión nueva hay que rehacer `itch/rellano.zip` y subirlo.
+   - **App para Mac** como descarga (sin firma de Apple, macOS avisa al abrirla).
 
 ## Del estudio de épocas, sin hacer
 
