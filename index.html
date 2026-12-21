@@ -102,8 +102,11 @@ button{font:inherit;color:inherit}
 .thumb svg{display:block;width:100%;height:auto}
 .eligiendo main,.eligiendo #btabs,.eligiendo #log,.eligiendo #stats,.eligiendo .nexts{display:none}
 .solo-m{display:none}
+.top{position:relative}#son svg{display:block}
+#sonp{position:absolute;right:max(3vw,16px);top:calc(100% - 4px);z-index:6;background:var(--bg);color:var(--ink);border:4px solid var(--ink);box-shadow:var(--shadow);padding:14px 16px;width:min(290px,calc(100vw - 32px));box-sizing:border-box}
+#sonp[hidden]{display:none}#sonp label{display:block;margin-top:12px;font-weight:600}#sonp input{display:block;width:100%;height:32px;margin:2px 0 0;accent-color:var(--acc)}
 @media(max-width:880px){
-.top{gap:8px 12px;padding:8px 16px 10px}.logo{height:26px}.top h1{order:1}.lang{order:2}.stats{order:3;width:100%;gap:8px 18px;align-items:center}
+.top{gap:8px 12px;padding:8px 16px 10px}.logo{height:26px}.top h1{order:1}.lang{order:2}.stats{order:3;width:100%;gap:8px 14px;align-items:center}body:not(.mas) .stats{flex-wrap:nowrap}body:not(.mas) .stat b{font-size:16px}.stat:first-child b{white-space:nowrap}.stats .mm{flex:none;white-space:nowrap}
 .stats .xt{display:none}.mas .stats .xt{display:block}.stats .solo-m{display:inline-block}.stats .mm{margin-left:auto}.mas .stats .mm{margin-left:0}
 .stat span{font-size:14px}
 .nexts{position:fixed;left:0;right:0;bottom:0;z-index:4;flex-wrap:nowrap;gap:8px;padding:8px 12px 12px;background:var(--acc);border-top:4px solid var(--ink)}
@@ -119,7 +122,9 @@ body:not(.eligiendo){padding-bottom:76px}.toast{bottom:92px;width:max-content}
   <h1><svg class="logo" viewBox="0 0 152 32" shape-rendering="crispEdges" role="img" aria-label="Rellano"><g fill="#1a1c2c"><rect x="4" y="4" width="16" height="4"/><rect x="4" y="8" width="4" height="4"/><rect x="20" y="8" width="4" height="4"/><rect x="4" y="12" width="4" height="4"/><rect x="20" y="12" width="4" height="4"/><rect x="4" y="16" width="16" height="4"/><rect x="4" y="20" width="4" height="4"/><rect x="12" y="20" width="4" height="4"/><rect x="4" y="24" width="4" height="4"/><rect x="16" y="24" width="4" height="4"/><rect x="4" y="28" width="4" height="4"/><rect x="20" y="28" width="4" height="4"/><rect x="32" y="12" width="12" height="4"/><rect x="28" y="16" width="4" height="4"/><rect x="44" y="16" width="4" height="4"/><rect x="28" y="20" width="20" height="4"/><rect x="28" y="24" width="4" height="4"/><rect x="32" y="28" width="12" height="4"/><rect x="52" y="4" width="8" height="4"/><rect x="56" y="8" width="4" height="4"/><rect x="56" y="12" width="4" height="4"/><rect x="56" y="16" width="4" height="4"/><rect x="56" y="20" width="4" height="4"/><rect x="56" y="24" width="4" height="4"/><rect x="52" y="28" width="12" height="4"/><rect x="68" y="4" width="8" height="4"/><rect x="72" y="8" width="4" height="4"/><rect x="72" y="12" width="4" height="4"/><rect x="72" y="16" width="4" height="4"/><rect x="72" y="20" width="4" height="4"/><rect x="72" y="24" width="4" height="4"/><rect x="68" y="28" width="12" height="4"/><rect x="88" y="12" width="12" height="4"/><rect x="100" y="16" width="4" height="4"/><rect x="88" y="20" width="16" height="4"/><rect x="84" y="24" width="4" height="4"/><rect x="100" y="24" width="4" height="4"/><rect x="88" y="28" width="16" height="4"/><rect x="108" y="12" width="16" height="4"/><rect x="108" y="16" width="4" height="4"/><rect x="124" y="16" width="4" height="4"/><rect x="108" y="20" width="4" height="4"/><rect x="124" y="20" width="4" height="4"/><rect x="108" y="24" width="4" height="4"/><rect x="124" y="24" width="4" height="4"/><rect x="108" y="28" width="4" height="4"/><rect x="124" y="28" width="4" height="4"/><rect x="136" y="12" width="12" height="4"/><rect x="132" y="16" width="4" height="4"/><rect x="148" y="16" width="4" height="4"/><rect x="132" y="20" width="4" height="4"/><rect x="148" y="20" width="4" height="4"/><rect x="132" y="24" width="4" height="4"/><rect x="148" y="24" width="4" height="4"/><rect x="136" y="28" width="12" height="4"/></g><g fill="#fff"><rect x="0" y="0" width="16" height="4"/><rect x="0" y="4" width="4" height="4"/><rect x="16" y="4" width="4" height="4"/><rect x="0" y="8" width="4" height="4"/><rect x="16" y="8" width="4" height="4"/><rect x="0" y="12" width="16" height="4"/><rect x="0" y="16" width="4" height="4"/><rect x="8" y="16" width="4" height="4"/><rect x="0" y="20" width="4" height="4"/><rect x="12" y="20" width="4" height="4"/><rect x="0" y="24" width="4" height="4"/><rect x="16" y="24" width="4" height="4"/><rect x="28" y="8" width="12" height="4"/><rect x="24" y="12" width="4" height="4"/><rect x="40" y="12" width="4" height="4"/><rect x="24" y="16" width="20" height="4"/><rect x="24" y="20" width="4" height="4"/><rect x="28" y="24" width="12" height="4"/><rect x="48" y="0" width="8" height="4"/><rect x="52" y="4" width="4" height="4"/><rect x="52" y="8" width="4" height="4"/><rect x="52" y="12" width="4" height="4"/><rect x="52" y="16" width="4" height="4"/><rect x="52" y="20" width="4" height="4"/><rect x="48" y="24" width="12" height="4"/><rect x="64" y="0" width="8" height="4"/><rect x="68" y="4" width="4" height="4"/><rect x="68" y="8" width="4" height="4"/><rect x="68" y="12" width="4" height="4"/><rect x="68" y="16" width="4" height="4"/><rect x="68" y="20" width="4" height="4"/><rect x="64" y="24" width="12" height="4"/><rect x="84" y="8" width="12" height="4"/><rect x="96" y="12" width="4" height="4"/><rect x="84" y="16" width="16" height="4"/><rect x="80" y="20" width="4" height="4"/><rect x="96" y="20" width="4" height="4"/><rect x="84" y="24" width="16" height="4"/><rect x="104" y="8" width="16" height="4"/><rect x="104" y="12" width="4" height="4"/><rect x="120" y="12" width="4" height="4"/><rect x="104" y="16" width="4" height="4"/><rect x="120" y="16" width="4" height="4"/><rect x="104" y="20" width="4" height="4"/><rect x="120" y="20" width="4" height="4"/><rect x="104" y="24" width="4" height="4"/><rect x="120" y="24" width="4" height="4"/><rect x="132" y="8" width="12" height="4"/><rect x="128" y="12" width="4" height="4"/><rect x="144" y="12" width="4" height="4"/><rect x="128" y="16" width="4" height="4"/><rect x="144" y="16" width="4" height="4"/><rect x="128" y="20" width="4" height="4"/><rect x="144" y="20" width="4" height="4"/><rect x="132" y="24" width="12" height="4"/></g></svg></h1>
   <div class="stats" id="stats"></div>
   <div class="nexts"><button class="next" id="next" data-a="next">Pasar mes →</button><span id="fast"></span></div>
+  <button class="next sm lang" id="son" aria-expanded="false" aria-controls="sonp"></button>
   <button class="next sm lang" id="lang" data-a="lang" title="Idioma · Language">EN</button>
+  <div id="sonp" hidden></div>
 </header>
 <nav class="btabs" id="btabs" aria-label="Edificios"></nav>
 <main class="play">
@@ -250,6 +255,8 @@ function tiempo(b,m=st.m){const c=CLI(b),e=estac(m),y=anio(m),x=azar((st.sem=st.
   else if(e===2){if(c.c>=1&&x<.1+c.c*.12+(y>=2015?.12:0))t='ola'}
   else if(x<c.ll*(e===1?.7:1))t='lluvia';
   return{e,t}}
+/* hay días de lluvia o nieve sin nada cayendo */
+const cayendo=b=>st.modoT==='turnos'||!st.dia||azar(b.city+st.m+'d'+(st.dia||1))<.7;
 const sur=b=>hsh(b.id+'o')%2===0;
 const calefOk=(b,f)=>!!(b.amen.calefc||(f.up||{}).calef);
 const toldoOk=f=>!!(f.up||{}).toldo||hsh(f.id)%4===0;
@@ -929,7 +936,7 @@ function facade(b){
   for(let i=0;i<NB;i++){s+=rc(L,i?i*bh2:-1200,LW,i?bh2:bh2+1200,`var(--k${i})`);if(i<NB-1)for(let x=0;x<VW;x+=4)s+=rc(x+((x/4)%2?0:2),i*bh2+bh2-4,U,U,`var(--k${i+1})`)+rc(x+((x/4)%2?2:0),i*bh2+bh2-2,U,U,`var(--k${i+1})`)}
   [[.05,.03],[.16,.07],[.34,.02],[.79,.05],[.92,.1],[.68,.08],[.44,.1]].forEach(([a,c])=>s+=rc(VW*a,VH*c,U,U,'var(--star)'));
   s+=disc(VW*.85,VH*.12,26,'var(--sun)')+disc(VW*.85-8,VH*.12-6,6,'var(--crat)')+disc(VW*.85+8,VH*.12+8,4,'var(--crat)');
-  const tm=tiempo(b),E=tm.e,nev=tm.t==='nieve',dd=st.dia||1,NV='#f4f8ff',NV2='#c8d8ec',cae=st.modoT==='turnos'||!st.dia||azar(b.city+st.m+'d'+dd)<.7,llu=tm.t==='lluvia'&&cae,verde=CLI(b).f<.5&&CLI(b).ni===0;
+  const tm=tiempo(b),E=tm.e,nev=tm.t==='nieve',dd=st.dia||1,NV='#f4f8ff',NV2='#c8d8ec',cae=cayendo(b),llu=tm.t==='lluvia'&&cae,verde=CLI(b).f<.5&&CLI(b).ni===0;
   if(tm.t==='ola')s+=`<g opacity=".35">${disc(VW*.85,VH*.12,44,'var(--sun)')}</g>`;
   if(llu||nev)s+=rc(L,-1200,LW,yG+1200,nev?'#94b0c2':'#566c86','.38')+NUBE(VW*.8,VH*.09)+NUBE(VW*.3,VH*.05)+NUBE(VW*.72,VH*.17)+NUBE(-VW*.2,VH*.08)+NUBE(VW*1.08,VH*.06);
   s+=NUBE(VW*.06,VH*.16)+NUBE(VW*.56,VH*.1);
@@ -1077,7 +1084,7 @@ function fase(){if(st.modoT==='turnos')return st.fz??1;const d=st.dia||1;return 
 let tick=null,tickK='';
 function reloj(){const on=typeof setInterval==='function'&&st&&!st.choices&&st.modoT!=='turnos'&&st.vel>0&&!st.modal&&!st.over,k=on?String(st.vel):'';if(k===tickK)return;tickK=k;clearInterval(tick);tick=null;if(on)tick=setInterval(paso,1000/st.vel)}
 function paso(){if(typeof document!=='undefined'&&document.hidden)return;st.dia=(st.dia||1)+1;
-  if(st.dia>30){sim();st.dia=1;if(st.over||st.modal||st.inbox.some(e=>IMPORT.includes(e.type)&&evOk(e))){st.vel=0;if(!st.over&&!st.modal)toast(T('Pausa: hay avisos importantes','Paused: there are important notices'))}}
+  if(st.dia>30){const p=foto();sim();suena('',p);st.dia=1;if(st.over||st.modal||st.inbox.some(e=>IMPORT.includes(e.type)&&evOk(e))){st.vel=0;if(!st.over&&!st.modal)toast(T('Pausa: hay avisos importantes','Paused: there are important notices'))}}
   render()}
 
 /* ---------- panels ---------- */
@@ -1094,13 +1101,13 @@ function pPiso(b){
   <ul class="help"><li>Noise travels down: whoever lives <b>above</b> and <b>next door</b> is a nuisance.</li><li>Happy tenants pay and stay; unhappy ones leave.</li><li>Your <b>reputation</b> grows with happy neighbours and brings more applicants and fewer late payers.</li><li>Some prefer the first floor and some dream of a top-floor flat: you can move them.</li><li>Every neighbour lives their own story: your decisions change it.</li><li>Make money, buy more buildings and reach ${eur(GOAL)} in net worth.</li></ul>`)}`;
   const m=market(b,f),t=f.t;
   if(f.ow){const o=f.ow;return `<h2>${T('Piso','Flat')} ${lbl(f)}</h2><p class="mut">${esc(b.name)} · ${T('de otro propietario','owned by someone else')}</p>
-    <div class="card"><b>${esc(o.name)}</b><p class="mut" style="margin:4px 0">${o.vive?T('Vive aquí','Lives here'):T('Lo tiene alquilado','Lets it out')} · ${(CAR[o.car]||CAR.normal).n}</p>${t&&!t.own?`<p style="margin:4px 0">${T('Inquilino','Tenant')}: ${esc(t.name)} · ${T('ánimo','mood')} ${t.happy}</p>`:''}${!t?T('<p class="mut" style="margin:4px 0">Ahora está vacío.</p>','<p class="mut" style="margin:4px 0">It is empty now.</p>'):''}</div>
+    <div class="card"><b>${esc(o.name)}</b><p class="mut" style="margin:4px 0">${o.vive?T('Vive aquí','Lives here'):T('Lo tiene alquilado','Lets it out')} · ${(CAR[o.car]||CAR.normal).n}</p>${t&&!t.own?`<p style="margin:4px 0">${T('Inquilino','Tenant')}: ${esc(t.name)} · ${T('ánimo','mood')} ${Math.round(t.happy)}</p>`:''}${!t?T('<p class="mut" style="margin:4px 0">Ahora está vacío.</p>','<p class="mut" style="margin:4px 0">It is empty now.</p>'):''}</div>
     <p class="mut">${T(`En la junta tiene un voto. Puedes ofrecerle comprar el piso; si acepta, pasa a ser tuyo${t&&!t.own?' con el inquilino dentro':' vacío'}.`,`They have one vote at the owners' meeting. You can offer to buy the flat; if they accept, it becomes yours${t&&!t.own?' with the tenant in it':', empty'}.`)}</p>${menuPiso(b,f)}`}
   let h=`<h2>${T('Piso','Flat')} ${lbl(f)}</h2><p class="mut">${esc(b.name)} · ${T('alquiler de mercado','market rent')} ${eur(m)}</p>
   <div class="row"><span>${T('Estado del piso','Condition')}</span><b>${Math.round(f.cond)} %</b></div>${bar(f.cond,'var(--ink)')}${f.insul||Object.keys(f.up||{}).length?`<div class="chips">${f.insul?T('<span class="chip">Insonorizado</span>','<span class="chip">Soundproofed</span>'):''}${Object.keys(f.up||{}).map(k=>`<span class="chip">${FM[k].n}</span>`).join('')}</div>`:''}`;
   if(t){
     h+=`<div class="card" style="margin-top:14px"><div class="hd">${avatar(t,56)}<div><h3 style="margin:0">${esc(t.name)}</h3><span class="mut">${T(`${t.months} ${t.months==1?'mes':'meses'} aquí · paga ${eur(t.rent)}<br>${t.ant?'Renta antigua: contrato indefinido':`Contrato hasta ${fecha(t.end)}`} · fianza ${eur(t.dep)}`,`${t.months} ${t.months==1?'month':'months'} here · pays ${eur(t.rent)}<br>${t.ant?'Old controlled rent: open-ended tenancy':`Tenancy until ${fecha(t.end)}`} · deposit ${eur(t.dep)}`)}</span></div></div>
-    <div class="row" style="margin-top:8px"><span>${T('Ánimo','Mood')}</span><b style="color:${moodCol(t.happy)}">${t.happy} / 100 ${t.last?`(${t.last>0?'+':''}${t.last})`:''}</b></div>${bar(t.happy)}
+    <div class="row" style="margin-top:8px"><span>${T('Ánimo','Mood')}</span><b style="color:${moodCol(t.happy)}">${Math.round(t.happy)} / 100 ${Math.round(t.last||0)?`(${t.last>0?'+':''}${Math.round(t.last)})`:''}</b></div>${bar(t.happy)}
     ${t.pref?`<div class="chips"><span class="chip ${fit(b,f,t)<0?'neg':''}">${PREF[t.pref]}${fit(b,f,t)>0?T(' · y la tiene',' · and has it'):''}</span></div>`.replace('y la tiene',t.pref==='atico'?'y lo tiene':'y la tiene'):''}
     ${t.why.length?`<p class="mut">${T('Le pesa','Bothered by')}: ${t.why.join(', ')}</p>`:''}
     ${t.debt?`<p class="neg"><b>${T('Debe','Owes')} ${eur(t.debt)}</b>${t.plan?T(' · con plan de pagos',' · on a payment plan'):''}</p>`:''}
@@ -1237,8 +1244,68 @@ function render(){
     document.getElementById('fast').innerHTML=st.over?'':[[0,st.vel?'⏸':'▶',st.vel?T('Pausa','Pause'):T('Seguir','Play')],[1,'×1',''],[2,'×2',''],[4,'×4','']].map(([v,l,t])=>`<button class="next sm" data-a="vel" data-v="${v===0&&!st.vel?1:v}" aria-pressed="${v===0?!st.vel:st.vel===v}" ${t?`title="${t}" aria-label="${t}"`:''}>${l}</button>`).join('')+`<button class="next sm modo" data-a="modoT">${T('Por turnos','Turn-based')}</button>`}
   else document.getElementById('fast').innerHTML=(st.m>=12&&!st.over?`<button class="next sm" data-a="fast" data-n="3">${T('3 meses','3 months')}</button><button class="next sm" data-a="fast" data-n="12">${T('1 año','1 year')}</button>`:'')+`<button class="next sm modo" data-a="modoT">${T('Reloj','Clock')}</button>`;
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
-  reloj();
+  reloj();ambiente();
 }
+/* ---------- sonido: lo genera el propio juego con Web Audio; no suena nada hasta que se toca algo ---------- */
+/*SON*/
+const nota=(c,o,t,f,d,w='square',v=.2,f2)=>{const g=c.createGain(),x=c.createOscillator();x.type=w;x.frequency.setValueAtTime(f,t);if(f2)x.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);x.connect(g).connect(o);x.start(t);x.stop(t+d+.02)};
+const blanco=c=>{if(!c.rB){const n=c.sampleRate*4,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;c.rB=b}return c.rB};
+const golpe=(c,o,t,f,d,v=.3,w='bandpass',f2)=>{const x=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();x.buffer=blanco(c);q.type=w;q.frequency.setValueAtTime(f,t);if(f2)q.frequency.linearRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.01,d/4));g.gain.exponentialRampToValueAtTime(.0001,t+d);x.connect(q).connect(g).connect(o);x.start(t,Math.random()*2);x.stop(t+d+.02)};
+const martillo=(c,o,t,v=.35)=>{golpe(c,o,t,1800,.06,v);nota(c,o,t,220,.07,'triangle',v*.7,120)};
+const SFX={
+  clic:(c,o,t)=>nota(c,o,t,520,.05,'triangle',.16),
+  cobro:(c,o,t)=>{nota(c,o,t,988,.09,'square',.1);nota(c,o,t+.08,1319,.32,'square',.1)},
+  mal:(c,o,t)=>{nota(c,o,t,262,.16,'triangle',.26);nota(c,o,t+.15,196,.3,'triangle',.26)},
+  aviso:(c,o,t)=>{nota(c,o,t,784,.22,'triangle',.24);nota(c,o,t+.16,1047,.34,'triangle',.2)},
+  timbre:(c,o,t)=>{nota(c,o,t,659,.5,'sine',.32);nota(c,o,t,1318,.3,'sine',.07);nota(c,o,t+.34,523,.8,'sine',.32);nota(c,o,t+.34,1046,.4,'sine',.07)},
+  obra:(c,o,t)=>[0,.17,.34].forEach(d=>martillo(c,o,t+d)),
+  compra:(c,o,t)=>{golpe(c,o,t,3200,.05,.2);golpe(c,o,t+.09,2600,.07,.24);[523,659,784,1047].forEach((f,i)=>nota(c,o,t+.18+i*.09,f,i===3?.45:.12,'square',.09))},
+  reto:(c,o,t)=>[784,988,1175,1568].forEach((f,i)=>nota(c,o,t+i*.1,f,i===3?.5:.14,'triangle',.22)),
+  gana:(c,o,t)=>[523,523,523,698,880,784,880,1047].forEach((f,i)=>nota(c,o,t+i*.15,f,i===7?.8:.16,'square',.1)),
+  pierde:(c,o,t)=>[392,370,349,294].forEach((f,i)=>nota(c,o,t+i*.24,f,i===3?.9:.26,'triangle',.26)),
+  pajaro:(c,o,t)=>{const f=2200+Math.random()*900;for(let i=0;i<2+Math.random()*3;i++)nota(c,o,t+i*.13,f,.08,'sine',.07,f*1.35)},
+  grillo:(c,o,t)=>{for(let i=0;i<6;i++)nota(c,o,t+i*.06+(i>2?.25:0),4300,.035,'sine',.035)},
+  coche:(c,o,t)=>golpe(c,o,t,260,2.6,.28,'lowpass',520),
+  ladrido:(c,o,t)=>[0,.24].forEach(d=>{nota(c,o,t+d,420,.12,'sawtooth',.07,210);golpe(c,o,t+d,900,.09,.1)}),
+  musica:(c,o,t)=>{const k=[262,294,330,392,440,523];let i=Math.floor(Math.random()*4);for(let n=0;n<7;n++){nota(c,o,t+n*.24,k[i],.3,'triangle',.07);i=Math.max(0,Math.min(5,i+Math.floor(Math.random()*3)-1))}},
+  lejos:(c,o,t)=>[0,.4,.8,1.4].forEach(d=>martillo(c,o,t+d,.12))};
+/* fondos continuos: tipo de filtro, frecuencia y Q */
+const FONDO={calle:['lowpass',240,.4,1],lluvia:['bandpass',2600,.35,1],viento:['bandpass',420,1.6,.6]};
+function mesa(c,out,ve,va){const f=c.createGain(),a=c.createGain(),k=c.createDynamicsCompressor();f.gain.value=ve;a.gain.value=va;f.connect(k);a.connect(k);k.connect(out);const L={};
+  for(const n in FONDO){const [w,h,q,r]=FONDO[n],x=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();x.buffer=blanco(c);x.loop=true;x.playbackRate.value=r;b.type=w;b.frequency.value=h;b.Q.value=q;g.gain.value=0;x.connect(b).connect(g).connect(a);x.start();L[n]=g}
+  return{c,f,a,L}}
+/*/SON*/
+let au=null,ult={};const son={on:true,e:.6,a:.5};try{Object.assign(son,JSON.parse(localStorage.getItem('rellano-son'))||{})}catch(e){}
+function audio(){if(!son.on)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!au){try{const c=new AC();au=mesa(c,c.destination,son.e,son.a);ambiente();setInterval(pulso,1900)}catch(e){au=null;return}}
+  if(au.c.state!=='running')au.c.resume().catch(()=>{})}
+function sfx(n,d=0,amb){if(!au||!son.on||au.c.state==='closed')return;const t=au.c.currentTime+.01+d;if(t-(ult[n]||-9)<.12)return;ult[n]=t;SFX[n](au.c,amb?au.a:au.f,t)}
+/* el fondo sigue al tiempo, a la hora y a la estación del edificio que miras */
+function ambiente(){if(!au||!st)return;let calle=.1,lluvia=0,viento=0;
+  if(!st.choices&&st.buildings.length){const b=B(),t=tiempo(b).t,cae=cayendo(b);calle=fase()===3?.05:.12;if(t==='lluvia'&&cae)lluvia=.09;if(t==='nieve'){viento=.13;calle*=.4}if(t==='frio')viento=.07}
+  const v={calle,lluvia,viento};for(const k in v)au.L[k].gain.setTargetAtTime(v[k],au.c.currentTime,.6)}
+function pulso(){if(!au||!son.on||au.c.state!=='running'||document.hidden||!st||st.choices||st.modal)return;const b=B(),q=tiempo(b),n=fase()===3,x=Math.random(),seco=q.t!=='lluvia'&&q.t!=='nieve';
+  if(!n&&x<.35&&(Object.keys(b.obras||{}).length||b.work||b.flats.some(f=>f.obra>0)))return sfx('lejos',0,1);
+  if(n&&q.e===2&&seco&&x<.6)return sfx('grillo',0,1);
+  if(!n&&seco&&(q.e===1||q.e===2)&&x<.3)return sfx('pajaro',0,1);
+  if(x>.86)return sfx('coche',0,1);
+  if(x>.82&&b.flats.some(f=>f.t&&has(f.t,'perro')))return sfx('ladrido',0,1);
+  if(!n&&x>.77&&b.flats.some(f=>f.t&&has(f.t,'musico')))sfx('musica',0,1)}
+/* se compara el antes y el después de cada acción para saber qué debe sonar */
+const foto=()=>!st?{}:st.choices?{ch:1}:{m:st.m,own:st.buildings.reduce((s,b)=>s+misF(b).length,0),occ:st.buildings.reduce((s,b)=>s+b.flats.filter(f=>f.t&&mio(f)).length,0),din:st.money,ret:Object.keys(st.retos||{}).length,ov:st.over,win:st.won};
+const SOBRA={fix:1,insul:1,reform:1,fup:1,pup:1,amen:1,renov:1,renovtodo:1,rehab:1,planta:1,prob:1};
+function suena(a,p){if(!au||!son.on)return;const q=foto();if(q.ch){if(a)sfx('clic');return}
+  if(p.ch||q.own>p.own){sfx('compra');return}
+  if(q.ov&&!p.ov){sfx('pierde');return}if(q.win&&!p.win){sfx('gana');return}
+  if(q.m!==p.m){const l=st.log[0];sfx(l&&l.inc-l.exp<0?'mal':'cobro');if(st.inbox.some(evOk))sfx('aviso',.55)}
+  else if(a==='rent'&&q.occ>p.occ)sfx('timbre');else if(q.din<p.din&&SOBRA[a])sfx('obra');else if(a)sfx('clic');
+  if(q.ret>p.ret)sfx('reto',.75)}
+function pintaSon(){const b=document.getElementById('son'),p=document.getElementById('sonp');if(!b||!p)return;const R2=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  b.innerHTML=`<svg width="22" height="20" viewBox="0 0 22 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${R2(0,6,4,8)+R2(4,4,2,12)+R2(6,2,2,16)+R2(8,0,2,20)+(son.on?R2(12,7,2,6)+R2(15,4,2,2)+R2(17,6,2,8)+R2(15,14,2,2):R2(13,5,2,2)+R2(15,7,2,2)+R2(17,9,2,2)+R2(15,11,2,2)+R2(13,13,2,2)+R2(19,7,2,2)+R2(19,11,2,2)+R2(21,5,2,2)+R2(21,13,2,2))}</svg>`;
+  b.setAttribute('aria-label',son.on?T('Sonido','Sound'):T('Sonido: en silencio','Sound: muted'));b.title=T('Sonido (tecla M: silencio)','Sound (M key: mute)');
+  p.innerHTML=`<button class="b ${son.on?'':'pri'}" id="sonm" aria-pressed="${!son.on}">${son.on?T('Silenciar','Mute'):T('Activar el sonido','Turn sound on')}</button><label>${T('Efectos','Effects')}<input type="range" min="0" max="100" value="${Math.round(son.e*100)}" data-son="e"></label><label>${T('Ambiente de la calle','Street ambience')}<input type="range" min="0" max="100" value="${Math.round(son.a*100)}" data-son="a"></label>`}
+function guardaSon(){try{localStorage.setItem('rellano-son',JSON.stringify(son))}catch(e){}}
+function silencio(){son.on=!son.on;guardaSon();if(son.on){audio();ambiente();sfx('clic',.1)}else if(au)au.c.suspend().catch(()=>{});pintaSon()}
 function toast(s){const el=document.getElementById('toast');el.innerHTML=`<div class="toast">${esc(s)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>el.innerHTML='',s.length>60?5000:2600)}
 
 /* administrador de fincas: se encarga de los avisos de rutina según tus reglas; cada carácter falla a su manera */
@@ -1342,6 +1409,7 @@ function act(a,d){
 }
 /* novedades: añadir una entrada nueva arriba en cada versión que se suba */
 const NOV=[
+  {n:25,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Ahora se oye',"Now with sound"),l:T(['Suenan el cobro de fin de mes, los avisos, el timbre cuando entra un vecino, las obras y los retos.','La calle tiene ambiente: coches, pájaros, grillos en verano, lluvia y viento según el tiempo. Y algún perro, si lo tienes de vecino.','El botón del altavoz abre el volumen y el silencio. En el ordenador, la tecla M silencia.','Arreglado: el ánimo de un vecino a veces salía con decimales.'],['You can hear the month-end takings, notices, the doorbell when a tenant moves in, building works and challenges.','The street has its own ambience: cars, birds, summer crickets, rain and wind depending on the weather. And the odd dog, if one lives in your building.','The speaker button opens the volume and mute. On a computer, the M key mutes.','Fixed: a tenant\'s mood sometimes showed decimals.'])},
   {n:24,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Llegan las estaciones',"The seasons arrive"),l:T(['Nieve, lluvia, flores y hojas secas: el edificio y la calle cambian con cada estación, y cada ciudad tiene su clima.','El frío y el calor pesan en el ánimo, sobre todo en los áticos y entre mayores y niños. Se arregla con calefacción, toldos, doble cristal o aire acondicionado.','Avisos nuevos: nevadas, olas de calor y averías de la caldera. Las goteras llegan cuando llueve de verdad.','En septiembre hay más gente buscando piso y en agosto menos ruido. En la pestaña Edificio puedes ver el clima y hacia dónde mira la fachada.'],['Snow, rain, blossom and autumn leaves: the building and the street change with every season, and each city has its own climate.','Cold and heat affect moods, especially on top floors and among the elderly and children. Heating, awnings, double glazing or air conditioning will help.','New notices: snowfalls, heatwaves and boiler breakdowns. Roofs now leak when it actually rains.','More people look for a flat in September, and August is quieter. The Building tab shows the climate and which way the façade faces.'])},
   {n:23,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Más cómodo en el móvil',"Easier on your phone"),l:T(['La cabecera ocupa mucho menos: dinero y fecha a la vista, y el resto en «Más».','Los botones del tiempo se quedan siempre abajo, a mano.','Al tocar una ventana, la pantalla baja sola hasta la ficha de ese piso.'],['The header is much smaller: cash and date up front, the rest under "More".','The time buttons always stay at the bottom, within reach.','Tap a window and the screen scrolls down to that flat.'])},
   {n:22,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Rellano, también en itch.io',"Rellano is on itch.io too"),l:T(['El juego ya está en ataraix.itch.io/rellano, y allí puedes dejar comentarios.','Al compartir el enlace de la web sale una imagen y una descripción.'],['The game is now at ataraix.itch.io/rellano, where you can leave comments.','Sharing the web link now shows a picture and a description.'])},
@@ -1409,7 +1477,15 @@ function newGame(){
   st.choices=INICIOS();
   st.market=genMarket();
 }
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&!el.disabled){const baja=el.dataset.a==='sel'||(el.dataset.a==='tab'&&el.closest('#btabs'));act(el.dataset.a,el.dataset);if(baja)verFicha()}});
+document.addEventListener('click',e=>{const p=document.getElementById('sonp'),b=document.getElementById('son');if(e.target.closest('#son')){p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){const w=p.parentNode.clientWidth;p.style.right='auto';p.style.left=Math.max(16,Math.min(b.offsetLeft,w-p.offsetWidth-16))+'px';p.style.top=b.offsetTop+b.offsetHeight+10+'px'}audio();return}
+  if(e.target.closest('#sonm')){silencio();document.getElementById('sonm').focus();return}if(!p.hidden&&!e.target.closest('#sonp')){p.hidden=true;b.setAttribute('aria-expanded','false')}});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.son;if(!k)return;son[k]=e.target.value/100;guardaSon();audio();if(au)(k==='e'?au.f:au.a).gain.setTargetAtTime(son[k],au.c.currentTime,.05)});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.son==='e')sfx('cobro')});
+document.addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)silencio();else if(e.key==='Escape'){document.getElementById('sonp').hidden=true;document.getElementById('son').setAttribute('aria-expanded','false')}});
+document.addEventListener('visibilitychange',()=>{if(!au)return;if(document.hidden)au.c.suspend().catch(()=>{});else if(son.on)au.c.resume().catch(()=>{})});
+window.addEventListener('resize',()=>{document.getElementById('sonp').hidden=true;document.getElementById('son').setAttribute('aria-expanded','false')});
+pintaSon();
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&!el.disabled){const baja=el.dataset.a==='sel'||(el.dataset.a==='tab'&&el.closest('#btabs'));audio();const p=foto(),ac=el.dataset.a;act(ac,el.dataset);suena(ac,p);if(baja)verFicha()}});
 /* en móvil la ficha queda debajo del edificio: se baja hasta ella */
 function verFicha(){if(window.matchMedia&&matchMedia('(max-width:880px)').matches)document.getElementById('side').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.cell');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('sel',el.dataset);verFicha()}});

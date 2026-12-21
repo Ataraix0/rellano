@@ -46,16 +46,13 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 ## Audio
 
-14. **Sonido del juego** (ahora no tiene ninguno):
-    - música tranquila, quizá distinta en cada época;
-    - ambiente de calle, lluvia y noche;
-    - efectos: cobro, aviso nuevo, obras, timbre;
-    - botón para silenciar y volumen, y que no suene nada hasta que el jugador pulse algo.
+14. **Música** tranquila, quizá distinta en cada época. Los efectos, el ambiente de la calle, el volumen y el silencio ya están.
 
 ## Hecho recientemente
 
 Ya está en el juego:
 
+- Sonido: efectos y ambiente de la calle, con volumen y silencio.
 - Estaciones y clima por ciudad, calefacción, toldos y orientación.
 - Versión cómoda para móvil.
 - Capítulos por época.
