@@ -4,12 +4,19 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 ## Para estudiar
 
-4. **Modo historia**: un hilo propio con personajes que vuelven década tras década y escenas al empezar y terminar cada capítulo. Sin herencias: se empieza comprando.
+4. **Modo historia** (aparcado por Diana el 21/12/2026: «ahora no»). El estudio está hecho en `estudio/modo-historia.md`. No proponerlo hasta que lo pida.
 
 ## itch.io
 
 5. **Mantener itch.io al día**: ya es público en https://ataraix.itch.io/rellano. Con cada versión nueva hay que rehacer `itch/rellano.zip` y subirlo.
    - **App para Mac** como descarga (sin firma de Apple, macOS avisa al abrirla).
+
+## Que la gente encuentre el juego
+
+- GIF corto del edificio pasando del día a la noche, para itch.io y para compartir.
+- Primer devlog en itch.io, y uno con cada novedad grande.
+- Foros de juegos de gestión y pixel art que admitan juegos propios, y alguna game jam.
+- Vista previa del enlace de la web (título, texto e imagen): ahora no tiene.
 
 ## Del estudio de épocas, sin hacer
 
