@@ -8,7 +8,7 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 ## itch.io
 
-5. **Portada** de 630 × 500 y **ZIP** del juego. Los textos de la página ya están en `itch/pagina-itch.md`.
+5. **Subirlo a itch.io** (lo hace Diana con su cuenta). La portada, las capturas, el ZIP y los textos ya están en `itch/`. Después de cada versión nueva hay que rehacer `rellano.zip`.
 
 ## Del estudio de épocas, sin hacer
 

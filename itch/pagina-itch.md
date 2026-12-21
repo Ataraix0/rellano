@@ -18,7 +18,7 @@ Textos listos para copiar en itch.io (Dashboard → Create new project).
 | Tags | management, simulation, pixel-art, cozy, economy, singleplayer, spain |
 | Languages | English, Spanish |
 | Inputs | Mouse, Touchscreen, Keyboard |
-| Screenshots | itch/captura-light.png, itch/captura-dark.png |
+| Screenshots | itch/captura-light.png, itch/captura-dark.png, itch/captura-mercado.png (en inglés) |
 | Cover image | itch/portada.png (630 × 500) |
 
 ## Description (English)
@@ -31,7 +31,9 @@ Start in 1970 with a single flat (or a whole building, if you dare). Choose your
 - **Neighbours with a life of their own**: noisy students, careful pensioners, new babies, friendships and feuds.
 - **A building that ages**: roofs, pipes, wiring and the façade need work every few years — and the scaffolding stays up while they get it.
 - **Grow at your own pace**: single flats, whole buildings, eight Spanish cities, mortgages that inflation slowly melts away.
-- **15 challenges** for when you have seen it all.
+- **Time at your own pace**: let the days run at three speeds or play month by month. The clock stops when something important comes up.
+- **Buildings with a past**: derelict blocks, squatted flats, disputed inheritances and listed façades, cheaper if you dare.
+- **Easy, Normal and Hard**, chapters for each era and **15 challenges**.
 
 Plays in the browser, on desktop or mobile. Your game is saved automatically on your device. Available in English and Spanish (button at the top).
 
@@ -45,7 +47,9 @@ Empiezas en 1970 con un solo piso (o con un edificio entero, si te atreves). Eli
 - **Vecinos con vida propia**: estudiantes ruidosos, jubilados cuidadosos, bebés, amistades y broncas.
 - **Un edificio que envejece**: cubierta, tuberías, electricidad y fachada piden obras cada pocos años, y el andamio se queda mientras duran.
 - **Crece a tu ritmo**: pisos sueltos, edificios enteros, ocho ciudades españolas e hipotecas que la inflación va encogiendo.
-- **15 retos** para cuando ya lo hayas visto todo.
+- **El tiempo, a tu gusto**: deja correr los días a tres velocidades o juega mes a mes. El reloj se para cuando llega algo importante.
+- **Edificios con historia**: en ruina, con pisos ocupados, con herencias en litigio o protegidos, más baratos si te atreves.
+- **Fácil, Normal y Difícil**, capítulos de cada época y **15 retos**.
 
 Se juega en el navegador, en ordenador o móvil. La partida se guarda sola en tu dispositivo. En español e inglés (botón arriba).
 
@@ -53,7 +57,7 @@ Se juega en el navegador, en ordenador o móvil. La partida se guarda sola en tu
 
 1. Entra en itch.io con tu cuenta → Dashboard → **Create new project**.
 2. Rellena los campos de la tabla de arriba y pega las dos descripciones (primero la inglesa).
-3. En **Uploads**, sube `rellano.zip` y marca «This file will be played in the browser».
-4. Sube la portada y las dos capturas.
+3. En **Uploads**, sube `itch/rellano.zip` y marca «This file will be played in the browser».
+4. Sube la portada (`portada.png`) y las tres capturas.
 5. Deja **Visibility** en «Draft», pulsa **Save** y abre «View page» para probarlo.
 6. Cuando te guste, cambia la visibilidad a **Public**.
