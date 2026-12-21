@@ -1567,9 +1567,13 @@ let ajAb=false;
 let copia=null; /* {s, txt}: copia leída a la espera del sí, o {mal} si no vale */
 const conSt=(s,fn)=>{const o=st;st=s;try{return fn()}finally{st=o}};
 const resumen=s=>conSt(s,()=>{const n=s.buildings.length;return T(`${fecha(s.m)} · ${n} edificio${n>1?'s':''} · patrimonio ${eur(wealth())}`,`${fecha(s.m)} · ${n} building${n>1?'s':''} · net worth ${eur(wealth())}`)});
+/* dentro de claude.ai las descargas pasan por su propio permiso */
+let bajaClaude=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>bajaClaude=d,()=>{})}catch(e){}
 function guardaCopia(){if(!st||st.choices||!st.buildings.length)return;
-  const u=URL.createObjectURL(new Blob([JSON.stringify({app:'rellano',nov:NOVULT,st})],{type:'application/json'})),a=document.createElement('a');
-  a.href=u;a.download=`rellano-${YN()}-${String(st.m%12+1).padStart(2,'0')}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(T('Descargando la copia','Downloading the copy'))}
+  const txt=JSON.stringify({app:'rellano',nov:NOVULT,st}),nom=`rellano-${YN()}-${String(st.m%12+1).padStart(2,'0')}.json`;
+  if(bajaClaude){bajaClaude.save({filename:nom,data:txt}).then(()=>toast(T('Copia guardada','Copy saved')),()=>toast(T('No se ha guardado la copia','The copy was not saved')));return}
+  const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');
+  a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(T('Descargando la copia','Downloading the copy'))}
 /* el archivo puede venir de otra persona: solo se admite lo que el juego sabe escribir, nada con marcas de página */
 function limpiaCopia(o,h=0){if(h>12)return false;if(typeof o==='string')return o.length<600&&!/[<>"`&\\]/.test(o);if(typeof o==='number')return isFinite(o);if(!o||typeof o!=='object')return true;
   return Object.keys(o).every(k=>k!=='__proto__'&&k!=='constructor'&&!/[<>"`&\\]/.test(k)&&limpiaCopia(o[k],h+1))}
