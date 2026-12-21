@@ -1387,16 +1387,45 @@ const SFX={
   lejos:(c,o,t)=>[0,.4,.8,1.4].forEach(d=>martillo(c,o,t+d,.12))};
 /* fondos continuos: tipo de filtro, frecuencia y Q */
 const FONDO={calle:['lowpass',240,.4,1],lluvia:['bandpass',2600,.35,1],viento:['bandpass',420,1.6,.6]};
-function mesa(c,out,ve,va){const f=c.createGain(),a=c.createGain(),k=c.createDynamicsCompressor();f.gain.value=ve;a.gain.value=va;f.connect(k);a.connect(k);k.connect(out);const L={};
+/* música: cada función escribe un compás (n) a partir de t y devuelve lo que dura */
+const hz=m=>440*2**((m-69)/12),alguna=a=>a[Math.floor(Math.random()*a.length)];
+const colchon=(c,o,t,f,d,v,w='triangle')=>{const g=c.createGain(),x=c.createOscillator();x.type=w;x.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*.3);g.gain.linearRampToValueAtTime(.0001,t+d);x.connect(g).connect(o);x.start(t);x.stop(t+d+.02)};
+/* melodía: pasos cortos por una escala, terminando cada frase en una nota del acorde */
+const canta=(m,esc,ac)=>{m.i=Math.max(0,Math.min(esc.length-1,(m.i??Math.floor(esc.length/2))+alguna([-2,-1,-1,0,1,1,2])));if(ac)for(let k=0;k<esc.length;k++){const j=[m.i+k,m.i-k].find(j=>esc[j]!=null&&ac.some(a=>(a-esc[j])%12===0));if(j!=null){m.i=j;break}}return esc[m.i]};
+const MUS={
+  /* años 70: guitarra tranquila */
+  guitarra:(c,o,t,n,m)=>{const q=.6,A=[[48,60,64,67,71],[45,60,64,67,69],[50,60,65,69,72],[43,59,65,67,71],[48,60,64,67,71],[52,59,64,67,71],[53,60,64,69,72],[43,59,62,65,71]][n%8];
+    nota(c,o,t,hz(A[0]),1.1,'triangle',.3);nota(c,o,t+q*2,hz(A[0]+7),1,'triangle',.22);
+    [[1,.5],[1.5,.4],[2.5,.5],[3,.4],[3.5,.35]].forEach(([b,v])=>A.slice(1).forEach((x,i)=>nota(c,o,t+b*q+i*.012,hz(x),.7,'triangle',.1*v)));
+    if(n%16>3&&n%4<3)(n%2?[0,1.5,2]:[0,1,2.5]).forEach((b,i,z)=>nota(c,o,t+b*q,hz(canta(m,[67,69,71,72,74,76,79],i===z.length-1&&A)),1.1,'sine',.16));return q*4},
+  /* años 80 y 90: sintetizador */
+  sinte:(c,o,t,n,m)=>{const q=.56,A=[[45,57,60,64],[41,57,60,65],[48,55,60,64],[43,55,59,62]][n%4];
+    A.slice(1).forEach(x=>colchon(c,o,t,hz(x),q*4.2,.07));[0,1,2,2.5,3].forEach(b=>nota(c,o,t+b*q,hz(A[0]-(b===2.5?0:12)+12*(b===3)),.4,'triangle',.24));
+    if(n%16>1)for(let i=0;i<8;i++)nota(c,o,t+i*q/2,hz(A[1+[0,1,2,1][i%4]]+12),.24,'square',i%4?.022:.032);
+    if(n%16>5&&n%4!==3)[0,1.5,3].forEach((b,i)=>nota(c,o,t+b*q,hz(canta(m,[69,72,74,76,79,81],i===2&&A)),.8,'square',.045));return q*4},
+  /* desde 2000: piano eléctrico y ritmo suave */
+  piano:(c,o,t,n,m)=>{const q=.8,A=[[41,57,60,64,67],[40,55,59,62,67],[38,53,57,60,64],[36,55,59,62,64]][n%4];
+    [[0,1],[1.75,.6]].forEach(([b,v])=>A.slice(1).forEach((x,i)=>{nota(c,o,t+b*q+i*.018,hz(x),1.7,'sine',.11*v);nota(c,o,t+b*q+i*.018,hz(x+12),.5,'sine',.025*v)}));
+    nota(c,o,t,hz(A[0]),1.3,'sine',.3);nota(c,o,t+2.5*q,hz(A[0]),.8,'sine',.2);
+    if(n%16>1){[0,2.25].forEach(b=>nota(c,o,t+b*q,95,.16,'sine',.32,45));[1,3].forEach(b=>golpe(c,o,t+b*q,1500,.09,.09));for(let i=0;i<8;i++)golpe(c,o,t+(i+(i%2?.16:0))*q/2,2500,.03,i%2?.035:.05,'highpass')}
+    if(n%16>3&&n%4!==1)[.5,1.5,2,3.25].slice(0,2+n%3).forEach((b,i,z)=>nota(c,o,t+b*q,hz(canta(m,[65,67,69,72,74,76],i===z.length-1&&A)),1,'sine',.13));return q*4}};
+function mesa(c,out,ve,va,vm=0){const f=c.createGain(),a=c.createGain(),k=c.createDynamicsCompressor();f.gain.value=ve;a.gain.value=va;f.connect(k);a.connect(k);k.connect(out);const L={},m=c.createGain(),mf=c.createBiquadFilter();m.gain.value=vm;mf.type='lowpass';mf.frequency.value=2800;m.connect(mf).connect(k);
   for(const n in FONDO){const [w,h,q,r]=FONDO[n],x=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();x.buffer=blanco(c);x.loop=true;x.playbackRate.value=r;b.type=w;b.frequency.value=h;b.Q.value=q;g.gain.value=0;x.connect(b).connect(g).connect(a);x.start();L[n]=g}
-  return{c,f,a,L}}
+  return{c,f,a,m,L}}
 /*/SON*/
-let au=null,ult={};const son={on:true,e:.6,a:.5};try{Object.assign(son,JSON.parse(localStorage.getItem('rellano-son'))||{})}catch(e){}
+let au=null,ult={};const son={on:true,e:.6,a:.5,mus:0,m:.5};try{Object.assign(son,JSON.parse(localStorage.getItem('rellano-son'))||{})}catch(e){}
 function audio(){if(!son.on)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  if(!au){try{const c=new AC();au=mesa(c,c.destination,son.e,son.a);ambiente();setInterval(pulso,1900)}catch(e){au=null;return}}
+  if(!au){try{const c=new AC();au=mesa(c,c.destination,son.e,son.a,son.mus?son.m:0);ambiente();setInterval(pulso,1900);setInterval(toca1,300)}catch(e){au=null;return}}
   if(au.c.state!=='running')au.c.resume().catch(()=>{})}
 function sfx(n,d=0,amb){if(!au||!son.on||au.c.state==='closed')return;const t=au.c.currentTime+.01+d;if(t-(ult[n]||-9)<.12)return;ult[n]=t;SFX[n](au.c,amb?au.a:au.f,t)}
 /* el fondo sigue al tiempo, a la hora y a la estación del edificio que miras */
+/* 24 compases de música y 6 de silencio; el estilo cambia con la época, al empezar una frase */
+const estiloM=()=>{const y=st?YN():1970;return y<1980?'guitarra':y<2000?'sinte':'piano'};
+let mu={t:0,n:0,e:null,m:{}};
+function toca1(){if(!au||!son.on||!son.mus||au.c.state!=='running'||document.hidden)return;const c=au.c,N=c.currentTime;if(mu.t<N)mu.t=N+.15;
+  while(mu.t<N+1){if(mu.n%4===0&&estiloM()!==mu.e){mu.e=estiloM();mu.n=0;mu.m={}}mu.t+=mu.n<24?MUS[mu.e](c,au.m,mu.t,mu.n,mu.m):2.4;mu.n=(mu.n+1)%30}}
+function volM(){if(au)au.m.gain.setTargetAtTime(son.mus?son.m:0,au.c.currentTime,.12)}
+function musica(x){son.mus=x?1:0;guardaSon();if(son.mus){mu.n=0;if(!son.on)silencio();audio()}volM();pintaSon()}
 function ambiente(){if(!au||!st)return;let calle=.1,lluvia=0,viento=0;
   if(!st.choices&&st.buildings.length){const b=B(),t=tiempo(b).t,cae=cayendo(b);calle=fase()===3?.05:.12;if(t==='lluvia'&&cae)lluvia=.09;if(t==='nieve'){viento=.13;calle*=.4}if(t==='frio')viento=.07}
   const v={calle,lluvia,viento};for(const k in v)au.L[k].gain.setTargetAtTime(v[k],au.c.currentTime,.6)}
@@ -1427,6 +1456,7 @@ function pAj(){const g=(k,v,ops,d)=>`<div class="stabs" role="group">${ops.map((
   ${mt==='reloj'?h(T('Ritmo','Pace'),g('rapido',cfg.rapido,[[1,T('Rápido','Fast')],[0,T('Tranquilo','Relaxed')]],cfg.rapido?T('En ×1 pasa un mes por segundo.','At ×1 a month takes one second.'):T('En ×1 un mes dura unos 15 segundos y se ve pasar el día y la noche.','At ×1 a month takes about 15 seconds and you see day turn to night.')))+h(T('Parar el tiempo','Pause the clock'),g('para',cfg.para,[[2,T('Con cualquier aviso','For any notice')],[1,T('Solo importantes','Important ones only')],[0,T('Nunca','Never')]],cfg.para===2?'':T('Los avisos que no contestes a tiempo se deciden sin ti a fin de mes.','Any notice you don\'t answer in time gets decided without you at the end of the month.'))):''}
   ${viejo?h(T('Moneda','Currency'),g('hoy',cfg.hoy,[[0,T('Vivir el cambio','Live through the change')],[1,T('Todo en euros','Euros throughout')]],cfg.hoy?T('Todo sale en euros a precios de hoy: más fácil de comparar.','Everything is shown in euros at today\'s prices: easier to compare.'):T('Pesetas hasta 2001 y euros desde 2002, con los precios de cada año.','Pesetas until 2001 and euros from 2002, at each year\'s prices.'))):''}
   ${h(T('Sonido','Sound'),g('son',son.on?1:0,[[1,T('Con sonido','On')],[0,T('En silencio','Muted')]])+`<label>${T('Efectos','Effects')}<input type="range" min="0" max="100" value="${Math.round(son.e*100)}" data-son="e"></label><label>${T('Ambiente de la calle','Street ambience')}<input type="range" min="0" max="100" value="${Math.round(son.a*100)}" data-son="a"></label>`)}
+  ${h(T('Música','Music'),g('mus',son.mus,si,T('Tranquila y distinta en cada época.','Quiet, and different in each era.'))+(son.mus?`<label>${T('Volumen de la música','Music volume')}<input type="range" min="0" max="100" value="${Math.round(son.m*100)}" data-son="m"></label>`:''))}
   ${h(T('Día y noche','Day and night'),g('noche',cfg.noche,[[1,T('Se hace de noche','Night falls')],[0,T('Siempre de día','Always daytime')]]))}
   ${h(T('Lluvia, nieve y hojas en el aire','Falling rain, snow and leaves'),g('fx',cfg.fx,si,cfg.fx?'':T('El clima sigue contando, pero no se dibuja cayendo.','The weather still matters, it just isn\'t drawn falling.')))}
   ${h(T('Tamaño del texto','Text size'),g('grande',cfg.grande,[[0,'Normal'],[1,T('Grande','Large')]]))}
@@ -1437,6 +1467,7 @@ function pintaAj(){const e=document.getElementById('ajp'),b=document.getElementB
   if(!ajAb){e.innerHTML='';return}const o=e.querySelector&&e.querySelector('.over'),y=o?o.scrollTop:0;e.innerHTML=pAj();const n=e.querySelector&&e.querySelector('.over');if(n)n.scrollTop=y}
 function ajusta(k,v){if(k==='lang'){if(v!==LANG)act('lang',{});return}
   if(k==='son'){if(son.on!==(v==='1'))silencio();return}
+  if(k==='mus'){musica(v==='1');return}
   if(k==='dif'){if(!st.choices&&DIF[+v])st.dif=+v;return}
   if(k==='modoT'){if(v!==(st.modoT==='turnos'?'turnos':'reloj')){st.modoT=v;st.vel=0;st.dia=1}cfg.modoT=v}
   else if(k in cfg)cfg[k]=+v;
@@ -1444,7 +1475,7 @@ function ajusta(k,v){if(k==='lang'){if(v!==LANG)act('lang',{});return}
 function pintaSon(){const b=document.getElementById('son'),p=document.getElementById('sonp');if(!b||!p)return;const R2=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`;
   b.innerHTML=`<svg width="22" height="20" viewBox="0 0 22 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${R2(0,6,4,8)+R2(4,4,2,12)+R2(6,2,2,16)+R2(8,0,2,20)+(son.on?R2(12,7,2,6)+R2(15,4,2,2)+R2(17,6,2,8)+R2(15,14,2,2):R2(13,5,2,2)+R2(15,7,2,2)+R2(17,9,2,2)+R2(15,11,2,2)+R2(13,13,2,2)+R2(19,7,2,2)+R2(19,11,2,2)+R2(21,5,2,2)+R2(21,13,2,2))}</svg>`;
   b.setAttribute('aria-label',son.on?T('Sonido','Sound'):T('Sonido: en silencio','Sound: muted'));b.title=T('Sonido (tecla M: silencio)','Sound (M key: mute)');
-  p.innerHTML=`<button class="b ${son.on?'':'pri'}" id="sonm" aria-pressed="${!son.on}">${son.on?T('Silenciar','Mute'):T('Activar el sonido','Turn sound on')}</button><label>${T('Efectos','Effects')}<input type="range" min="0" max="100" value="${Math.round(son.e*100)}" data-son="e"></label><label>${T('Ambiente de la calle','Street ambience')}<input type="range" min="0" max="100" value="${Math.round(son.a*100)}" data-son="a"></label>`}
+  p.innerHTML=`<button class="b ${son.on?'':'pri'}" id="sonm" aria-pressed="${!son.on}">${son.on?T('Silenciar','Mute'):T('Activar el sonido','Turn sound on')}</button><label>${T('Efectos','Effects')}<input type="range" min="0" max="100" value="${Math.round(son.e*100)}" data-son="e"></label><label>${T('Ambiente de la calle','Street ambience')}<input type="range" min="0" max="100" value="${Math.round(son.a*100)}" data-son="a"></label><label>${T('Música','Music')}<input type="range" min="0" max="100" value="${son.mus?Math.round(son.m*100):0}" data-son="m"></label>`}
 function guardaSon(){try{localStorage.setItem('rellano-son',JSON.stringify(son))}catch(e){}}
 function silencio(){son.on=!son.on;guardaSon();if(son.on){audio();ambiente();sfx('clic',.1)}else if(au)au.c.suspend().catch(()=>{});pintaSon()}
 function toast(s){const el=document.getElementById('toast');el.innerHTML=`<div class="toast">${esc(s)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>el.innerHTML='',s.length>60?5000:2600)}
@@ -1556,6 +1587,7 @@ function act(a,d){
 }
 /* novedades: añadir una entrada nueva arriba en cada versión que se suba */
 const NOV=[
+  {n:27,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Música',"Music"),l:T(['Música tranquila que cambia con la época: guitarra en los 70, sintetizador en los 80 y 90, y piano desde 2000.','Empieza apagada. Enciéndela y elige su volumen en Ajustes o en el botón del altavoz.'],['Quiet music that changes with the era: guitar in the 70s, synths in the 80s and 90s, and piano from 2000.','It starts switched off. Turn it on and set its volume in Settings or with the speaker button.'])},
   {n:26,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Locales del bajo y ajustes',"Ground-floor shops and settings"),l:T(['Los locales del bajo se alquilan: ultramarinos, bar, panadería, videoclub, locutorio, café de autor… cada uno en su época. Los verás en la fachada.','Cada negocio cuenta: el bar paga más pero hace ruido a la 1ª planta, la panadería alegra a todos y algunos cierran cuando pasa su tiempo.','Los interesados están en la pestaña Candidatos, y tus locales en la pestaña Edificio.','Autobús, metro y bici pública cerca del edificio, según la ciudad y el año. Suben el alquiler, aunque antes haya que aguantar las obras del metro.','Pantalla de Ajustes, en la rueda de arriba: idioma, tiempo que corre solo o mes a mes, pesetas o todo en euros, sonido, día y noche, tamaño del texto y dificultad.','El tiempo corre mucho más rápido: en ×1 pasa un mes por segundo. En Ajustes puedes elegir el ritmo tranquilo, con su día y su noche.','Dos retos nuevos.'],['You can now let the ground-floor units: grocer\'s, bar, bakery, video shop, call shop, coffee house… each in its own era. You will see them on the façade.','Every business matters: the bar pays more but is noisy for the 1st floor, the bakery cheers everyone up, and some close when their time is over.','Anyone interested is in the Applicants tab, and your units are in the Building tab.','Buses, metro and public bikes near the building, depending on the city and the year. They push rents up, though first you may have to put up with the metro works.','A Settings screen, behind the cog at the top: language, time that runs by itself or month by month, pesetas or euros throughout, sound, day and night, text size and difficulty.','Time runs much faster: at ×1 a month takes one second. In Settings you can pick the relaxed pace, with its day and night.','Two new challenges.'])},
   {n:25,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Ahora se oye',"Now with sound"),l:T(['Suenan el cobro de fin de mes, los avisos, el timbre cuando entra un vecino, las obras y los retos.','La calle tiene ambiente: coches, pájaros, grillos en verano, lluvia y viento según el tiempo. Y algún perro, si lo tienes de vecino.','El botón del altavoz abre el volumen y el silencio. En el ordenador, la tecla M silencia.','Arreglado: el ánimo de un vecino a veces salía con decimales.'],['You can hear the month-end takings, notices, the doorbell when a tenant moves in, building works and challenges.','The street has its own ambience: cars, birds, summer crickets, rain and wind depending on the weather. And the odd dog, if one lives in your building.','The speaker button opens the volume and mute. On a computer, the M key mutes.','Fixed: a tenant\'s mood sometimes showed decimals.'])},
   {n:24,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Llegan las estaciones',"The seasons arrive"),l:T(['Nieve, lluvia, flores y hojas secas: el edificio y la calle cambian con cada estación, y cada ciudad tiene su clima.','El frío y el calor pesan en el ánimo, sobre todo en los áticos y entre mayores y niños. Se arregla con calefacción, toldos, doble cristal o aire acondicionado.','Avisos nuevos: nevadas, olas de calor y averías de la caldera. Las goteras llegan cuando llueve de verdad.','En septiembre hay más gente buscando piso y en agosto menos ruido. En la pestaña Edificio puedes ver el clima y hacia dónde mira la fachada.'],['Snow, rain, blossom and autumn leaves: the building and the street change with every season, and each city has its own climate.','Cold and heat affect moods, especially on top floors and among the elderly and children. Heating, awnings, double glazing or air conditioning will help.','New notices: snowfalls, heatwaves and boiler breakdowns. Roofs now leak when it actually rains.','More people look for a flat in September, and August is quieter. The Building tab shows the climate and which way the façade faces.'])},
@@ -1627,7 +1659,7 @@ function newGame(){
 }
 document.addEventListener('click',e=>{const p=document.getElementById('sonp'),b=document.getElementById('son');if(e.target.closest('#son')){p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){const w=p.parentNode.clientWidth;p.style.right='auto';p.style.left=Math.max(16,Math.min(b.offsetLeft,w-p.offsetWidth-16))+'px';p.style.top=b.offsetTop+b.offsetHeight+10+'px'}audio();return}
   if(e.target.closest('#sonm')){silencio();document.getElementById('sonm').focus();return}if(!p.hidden&&!e.target.closest('#sonp')){p.hidden=true;b.setAttribute('aria-expanded','false')}});
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.son;if(!k)return;son[k]=e.target.value/100;guardaSon();audio();if(au)(k==='e'?au.f:au.a).gain.setTargetAtTime(son[k],au.c.currentTime,.05)});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.son;if(!k)return;son[k]=e.target.value/100;if(k==='m'){if(!son.mus&&son.m>0)mu.n=0;son.mus=son.m>0?1:0;if(!son.m)son.m=.5}guardaSon();audio();if(k==='m')volM();else if(au)(k==='e'?au.f:au.a).gain.setTargetAtTime(son[k],au.c.currentTime,.05)});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.son==='e')sfx('cobro')});
 document.addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)silencio();else if(e.key==='Escape'){if(ajAb){act('ajcerrar',{});document.getElementById('aj').focus()}document.getElementById('sonp').hidden=true;document.getElementById('son').setAttribute('aria-expanded','false')}});
 document.addEventListener('visibilitychange',()=>{if(!au)return;if(document.hidden)au.c.suspend().catch(()=>{});else if(son.on)au.c.resume().catch(()=>{})});

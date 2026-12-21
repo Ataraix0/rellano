@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Rellano · muestra de música</title>
+<style>body{background:#1a1c2c;color:#f4f4f4;font:18px system-ui;max-width:560px;margin:40px auto;padding:0 20px}button{display:block;width:100%;margin:12px 0;padding:16px;font:700 18px system-ui;background:#f4f4f4;color:#1a1c2c;border:0;cursor:pointer}button.on{background:#ef7d57}input{width:100%}</style>
+<h1>Música de Rellano</h1><p>Pulsa un estilo para escucharlo. La melodía empieza a los pocos compases.</p>
+<button data-e="guitarra">Años 70 · guitarra</button><button data-e="sinte">Años 80 y 90 · sintetizador</button><button data-e="piano">Desde 2000 · piano</button><button data-e="">Parar</button>
+<label>Volumen<input type="range" min="0" max="100" value="50"></label>
+<script>{
+const nota=(c,o,t,f,d,w='square',v=.2,f2)=>{const g=c.createGain(),x=c.createOscillator();x.type=w;x.frequency.setValueAtTime(f,t);if(f2)x.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);x.connect(g).connect(o);x.start(t);x.stop(t+d+.02)};
+const blanco=c=>{if(!c.rB){const n=c.sampleRate*4,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;c.rB=b}return c.rB};
+const golpe=(c,o,t,f,d,v=.3,w='bandpass',f2)=>{const x=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();x.buffer=blanco(c);q.type=w;q.frequency.setValueAtTime(f,t);if(f2)q.frequency.linearRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.01,d/4));g.gain.exponentialRampToValueAtTime(.0001,t+d);x.connect(q).connect(g).connect(o);x.start(t,Math.random()*2);x.stop(t+d+.02)};
+const martillo=(c,o,t,v=.35)=>{golpe(c,o,t,1800,.06,v);nota(c,o,t,220,.07,'triangle',v*.7,120)};
+const SFX={
+  clic:(c,o,t)=>nota(c,o,t,520,.05,'triangle',.16),
+  cobro:(c,o,t)=>{nota(c,o,t,988,.09,'square',.1);nota(c,o,t+.08,1319,.32,'square',.1)},
+  mal:(c,o,t)=>{nota(c,o,t,262,.16,'triangle',.26);nota(c,o,t+.15,196,.3,'triangle',.26)},
+  aviso:(c,o,t)=>{nota(c,o,t,784,.22,'triangle',.24);nota(c,o,t+.16,1047,.34,'triangle',.2)},
+  timbre:(c,o,t)=>{nota(c,o,t,659,.5,'sine',.32);nota(c,o,t,1318,.3,'sine',.07);nota(c,o,t+.34,523,.8,'sine',.32);nota(c,o,t+.34,1046,.4,'sine',.07)},
+  obra:(c,o,t)=>[0,.17,.34].forEach(d=>martillo(c,o,t+d)),
+  compra:(c,o,t)=>{golpe(c,o,t,3200,.05,.2);golpe(c,o,t+.09,2600,.07,.24);[523,659,784,1047].forEach((f,i)=>nota(c,o,t+.18+i*.09,f,i===3?.45:.12,'square',.09))},
+  reto:(c,o,t)=>[784,988,1175,1568].forEach((f,i)=>nota(c,o,t+i*.1,f,i===3?.5:.14,'triangle',.22)),
+  gana:(c,o,t)=>[523,523,523,698,880,784,880,1047].forEach((f,i)=>nota(c,o,t+i*.15,f,i===7?.8:.16,'square',.1)),
+  pierde:(c,o,t)=>[392,370,349,294].forEach((f,i)=>nota(c,o,t+i*.24,f,i===3?.9:.26,'triangle',.26)),
+  pajaro:(c,o,t)=>{const f=2200+Math.random()*900;for(let i=0;i<2+Math.random()*3;i++)nota(c,o,t+i*.13,f,.08,'sine',.07,f*1.35)},
+  grillo:(c,o,t)=>{for(let i=0;i<6;i++)nota(c,o,t+i*.06+(i>2?.25:0),4300,.035,'sine',.035)},
+  coche:(c,o,t)=>golpe(c,o,t,260,2.6,.28,'lowpass',520),
+  ladrido:(c,o,t)=>[0,.24].forEach(d=>{nota(c,o,t+d,420,.12,'sawtooth',.07,210);golpe(c,o,t+d,900,.09,.1)}),
+  musica:(c,o,t)=>{const k=[262,294,330,392,440,523];let i=Math.floor(Math.random()*4);for(let n=0;n<7;n++){nota(c,o,t+n*.24,k[i],.3,'triangle',.07);i=Math.max(0,Math.min(5,i+Math.floor(Math.random()*3)-1))}},
+  lejos:(c,o,t)=>[0,.4,.8,1.4].forEach(d=>martillo(c,o,t+d,.12))};
+/* fondos continuos: tipo de filtro, frecuencia y Q */
+const FONDO={calle:['lowpass',240,.4,1],lluvia:['bandpass',2600,.35,1],viento:['bandpass',420,1.6,.6]};
+/* música: cada función escribe un compás (n) a partir de t y devuelve lo que dura */
+const hz=m=>440*2**((m-69)/12),alguna=a=>a[Math.floor(Math.random()*a.length)];
+const colchon=(c,o,t,f,d,v,w='triangle')=>{const g=c.createGain(),x=c.createOscillator();x.type=w;x.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*.3);g.gain.linearRampToValueAtTime(.0001,t+d);x.connect(g).connect(o);x.start(t);x.stop(t+d+.02)};
+/* melodía: pasos cortos por una escala, terminando cada frase en una nota del acorde */
+const canta=(m,esc,ac)=>{m.i=Math.max(0,Math.min(esc.length-1,(m.i??Math.floor(esc.length/2))+alguna([-2,-1,-1,0,1,1,2])));if(ac)for(let k=0;k<esc.length;k++){const j=[m.i+k,m.i-k].find(j=>esc[j]!=null&&ac.some(a=>(a-esc[j])%12===0));if(j!=null){m.i=j;break}}return esc[m.i]};
+const MUS={
+  /* años 70: guitarra tranquila */
+  guitarra:(c,o,t,n,m)=>{const q=.6,A=[[48,60,64,67,71],[45,60,64,67,69],[50,60,65,69,72],[43,59,65,67,71],[48,60,64,67,71],[52,59,64,67,71],[53,60,64,69,72],[43,59,62,65,71]][n%8];
+    nota(c,o,t,hz(A[0]),1.1,'triangle',.3);nota(c,o,t+q*2,hz(A[0]+7),1,'triangle',.22);
+    [[1,.5],[1.5,.4],[2.5,.5],[3,.4],[3.5,.35]].forEach(([b,v])=>A.slice(1).forEach((x,i)=>nota(c,o,t+b*q+i*.012,hz(x),.7,'triangle',.1*v)));
+    if(n%16>3&&n%4<3)(n%2?[0,1.5,2]:[0,1,2.5]).forEach((b,i,z)=>nota(c,o,t+b*q,hz(canta(m,[67,69,71,72,74,76,79],i===z.length-1&&A)),1.1,'sine',.16));return q*4},
+  /* años 80 y 90: sintetizador */
+  sinte:(c,o,t,n,m)=>{const q=.56,A=[[45,57,60,64],[41,57,60,65],[48,55,60,64],[43,55,59,62]][n%4];
+    A.slice(1).forEach(x=>colchon(c,o,t,hz(x),q*4.2,.07));[0,1,2,2.5,3].forEach(b=>nota(c,o,t+b*q,hz(A[0]-(b===2.5?0:12)+12*(b===3)),.4,'triangle',.24));
+    if(n%16>1)for(let i=0;i<8;i++)nota(c,o,t+i*q/2,hz(A[1+[0,1,2,1][i%4]]+12),.24,'square',i%4?.022:.032);
+    if(n%16>5&&n%4!==3)[0,1.5,3].forEach((b,i)=>nota(c,o,t+b*q,hz(canta(m,[69,72,74,76,79,81],i===2&&A)),.8,'square',.045));return q*4},
+  /* desde 2000: piano eléctrico y ritmo suave */
+  piano:(c,o,t,n,m)=>{const q=.8,A=[[41,57,60,64,67],[40,55,59,62,67],[38,53,57,60,64],[36,55,59,62,64]][n%4];
+    [[0,1],[1.75,.6]].forEach(([b,v])=>A.slice(1).forEach((x,i)=>{nota(c,o,t+b*q+i*.018,hz(x),1.7,'sine',.11*v);nota(c,o,t+b*q+i*.018,hz(x+12),.5,'sine',.025*v)}));
+    nota(c,o,t,hz(A[0]),1.3,'sine',.3);nota(c,o,t+2.5*q,hz(A[0]),.8,'sine',.2);
+    if(n%16>1){[0,2.25].forEach(b=>nota(c,o,t+b*q,95,.16,'sine',.32,45));[1,3].forEach(b=>golpe(c,o,t+b*q,1500,.09,.09));for(let i=0;i<8;i++)golpe(c,o,t+(i+(i%2?.16:0))*q/2,2500,.03,i%2?.035:.05,'highpass')}
+    if(n%16>3&&n%4!==1)[.5,1.5,2,3.25].slice(0,2+n%3).forEach((b,i,z)=>nota(c,o,t+b*q,hz(canta(m,[65,67,69,72,74,76],i===z.length-1&&A)),1,'sine',.13));return q*4}};
+function mesa(c,out,ve,va,vm=0){const f=c.createGain(),a=c.createGain(),k=c.createDynamicsCompressor();f.gain.value=ve;a.gain.value=va;f.connect(k);a.connect(k);k.connect(out);const L={},m=c.createGain(),mf=c.createBiquadFilter();m.gain.value=vm;mf.type='lowpass';mf.frequency.value=2800;m.connect(mf).connect(k);
+  for(const n in FONDO){const [w,h,q,r]=FONDO[n],x=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();x.buffer=blanco(c);x.loop=true;x.playbackRate.value=r;b.type=w;b.frequency.value=h;b.Q.value=q;g.gain.value=0;x.connect(b).connect(g).connect(a);x.start();L[n]=g}
+  return{c,f,a,m,L}}
+
+let au=null,id=0,vol=.5;
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{clearInterval(id);if(au){au.c.close();au=null}
+document.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b&&!!b.dataset.e));const e=b.dataset.e;if(!e)return;
+const c=new (window.AudioContext||window.webkitAudioContext)();au=mesa(c,c.destination,0,0,vol);let t=c.currentTime+.15,n=0;const m={};
+const f=()=>{while(t<c.currentTime+1){t+=MUS[e](c,au.m,t,n,m);n++}};f();id=setInterval(f,300)});
+document.querySelector('input').oninput=e=>{vol=e.target.value/100;if(au)au.m.gain.value=vol}
+}</script></html>

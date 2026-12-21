@@ -43,12 +43,12 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 ## Audio
 
-14. **Música** tranquila, quizá distinta en cada época. Los efectos, el ambiente de la calle, el volumen y el silencio ya están. Al hacerla, añadir su opción en Ajustes.
 
 ## Hecho recientemente
 
 Ya está en el juego:
 
+- Música por épocas, con su opción y volumen en Ajustes.
 - Locales del bajo con negocios de cada época, y transporte cercano.
 - Pantalla de Ajustes: idioma, tiempo, ritmo, moneda, sonido, día y noche, texto y dificultad.
 - Sonido: efectos y ambiente de la calle, con volumen y silencio.
