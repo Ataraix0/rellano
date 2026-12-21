@@ -13,7 +13,7 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 ## Que la gente encuentre el juego
 
-- Un devlog con cada novedad grande (el primero ya está publicado). El siguiente, con las estaciones y un GIF del edificio nevado.
+- Un devlog con cada novedad grande (el primero ya está publicado). El segundo está preparado en `itch/devlog-02.md` con `itch/estaciones.gif`: publicarlo unos días después del primero, con el sí de Diana.
 - Foros de juegos de gestión y pixel art que admitan juegos propios, y alguna game jam.
 
 ## Del estudio de épocas, sin hacer
