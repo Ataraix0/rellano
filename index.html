@@ -170,7 +170,7 @@ const TR={
   sensible:{n:T('Sensible al ruido','Noise-sensitive'),d:T('El ruido de arriba le amarga',"Noise from upstairs ruins their day"),sens:1.2},
   teletrab:{n:T('Teletrabaja','Works from home'),d:T('Pasa el día en casa y nota el ruido',"Home all day and notices the noise"),sens:.6},
   jubilado:{n:T('Jubilado','Retired'),d:T('Paga siempre; sin ascensor sufre en pisos altos',"Always pays; struggles on upper floors without a lift"),sens:.5,pay:.04},
-  alergico:{n:T('Alérgico','Allergic'),d:T('No soporta mascotas en pisos vecinos',"Can't stand pets in neighbouring flats")},
+  alergico:{n:T('Alérgico','Allergic'),d:T('No soporta mascotas en pisos vecinos ni el polen en primavera',"Can't stand pets in neighbouring flats or spring pollen")},
   estud:{n:T('Estudiante','Student'),d:T('Alguna fiesta y pagos algo irregulares',"The odd party and somewhat irregular payments"),noise:1,pay:-.08,wear:.4},
   manitas:{n:T('Manitas','Handy'),d:T('Arregla cosas: su piso se conserva mejor',"Fixes things: their flat stays in better shape")},
   moroso:{n:T('Pagos irregulares','Late payer'),d:T('Se retrasa a menudo con el alquiler',"Often falls behind with the rent"),pay:-.35,hide:1},
@@ -184,6 +184,7 @@ const AM={
   ascensor:{n:T('Ascensor','Lift'),c:b=>9000+b.floors*3000,m:150,d:T('Los jubilados de plantas altas lo agradecen y sube el alquiler arriba.','Retired tenants on upper floors love it, and rent goes up on the top floors.')},
   portero:{n:T('Portero','Concierge'),c:()=>500,m:1100,d:T('Vigila el portal, recoge el correo y la escalera está más cuidada.','Keeps an eye on the entrance, collects the post and keeps the stairs tidier.')},
   lavanderia:{get n(){return YN()<2000?T('Lavadero en la azotea','Rooftop wash-house'):T('Lavandería','Laundry room')},c:()=>4500,m:60,get d(){return YN()<2000?T('Pilas y tendederos para toda la escalera: comodidad y un pequeño ahorro.','Wash basins and clothes lines for the whole building: handy and saves a little.'):T('Lavadoras comunes: da un pequeño ingreso cada mes y comodidad.','Shared washing machines: a small monthly income and handy too.')}},
+  calefc:{n:T('Calefacción central','Central heating'),si:b=>CLI(b).f>0,c:b=>1200+b.flats.length*450,m:50,v:.5,d:T('Nadie pasa frío en invierno y el alquiler sube un poco. La caldera puede averiarse.','Nobody is cold in winter and rent goes up a little. The boiler may break down.')},
   solar:{n:T('Placas solares','Solar panels'),y:2019,c:b=>6000+b.doors*1500,m:30,d:T('Abaratan los gastos comunes cada mes.','Lower the shared running costs every month.')},
   azotea:{n:T('Azotea con huerto','Rooftop garden'),y:2010,c:()=>5500,m:40,d:T('Punto de encuentro: más ánimo en todo el edificio.','A meeting spot: better mood across the building.')}
 };
@@ -197,6 +198,8 @@ const FM={
   cocina:{n:T('Cocina nueva','New kitchen'),c:3200,r:1.07,h:.5,d:T('Alquiler de mercado +7 %','Market rent +7%')},
   bano:{n:T('Baño nuevo','New bathroom'),c:2400,r:1.05,h:.5,d:T('Alquiler de mercado +5 %','Market rent +5%')},
   clima:{n:T('Aire acondicionado','Air conditioning'),y:1990,c:1800,r:1.04,h:1,d:T('Alquiler +4 % y más ánimo','Rent +4% and better mood')},
+  calef:{n:T('Calefacción propia','Own heating'),c:900,r:1.02,h:0,d:T('Alquiler +2 % y adiós al frío del invierno','Rent +2% and no more winter cold')},
+  toldo:{n:T('Toldo','Awning'),c:350,r:1.005,h:0,d:T('Quita parte del calor en verano','Takes the edge off the summer heat')},
   balcon:{n:T('Balcón','Balcony'),c:2900,r:1.05,h:1.5,d:T('Alquiler +5 % y bastante más ánimo','Rent +5% and a much better mood')}
 };
 /* mejoras de una planta entera: coste por puerta */
@@ -230,6 +233,33 @@ const CIUDADES={
   laspalmas:{n:'Las Palmas',p:1,mar:1,w:'liso',fc:['#e9a23b','#6fb3d9','#e76f51','#9bc53d','#f2cc8f'],tr:{tranquilo:2},calles:['Calle Triana','Calle Tomás Morales','Calle Ripoche','Calle Perojo','Calle Luis Morote','Calle Pérez Galdós','Calle Viera y Clavijo','Calle Fernando Guanarteme']}
 };
 const CIU=c=>CIUDADES[c]||CIUDADES.vigo;
+/* clima de cada ciudad: f frío en invierno, c calor en verano, ll lluvia, ni nieve */
+const CLIM={
+  vigo:{f:1,c:0,ll:.75,ni:0,d:T('mucha lluvia','plenty of rain')},madrid:{f:2,c:2,ll:.3,ni:.12,d:T('inviernos fríos y veranos calurosos','cold winters and hot summers')},
+  barcelona:{f:1,c:2,ll:.3,ni:0,d:T('veranos calurosos','hot summers')},sevilla:{f:.5,c:3,ll:.25,ni:0,d:T('veranos de mucho calor','scorching summers')},
+  burgos:{f:2.6,c:.5,ll:.35,ni:.5,d:T('inviernos muy fríos, con nieve','very cold, snowy winters')},salamanca:{f:2.2,c:1.5,ll:.3,ni:.25,d:T('inviernos fríos','cold winters')},
+  malaga:{f:.3,c:1.5,ll:.25,ni:0,d:T('clima suave','mild weather')},laspalmas:{f:0,c:0,ll:.1,ni:0,d:T('primavera todo el año','spring all year round')}};
+const CLI=b=>CLIM[b.city]||CLIM.vigo;
+const ESTN=[T('Invierno','Winter'),T('Primavera','Spring'),T('Verano','Summer'),T('Otoño','Autumn')];
+const TMN={sol:T('buen tiempo','fair weather'),lluvia:T('lluvia','rain'),nieve:T('nieve','snow'),frio:T('heladas','frost'),ola:T('ola de calor','heatwave')};
+const estac=m=>[0,0,1,1,1,2,2,2,3,3,3,0][m%12];
+const azar=k=>{let h=hsh(k);h=Math.imul(h^h>>>15,2246822519);h=Math.imul(h^h>>>13,3266489917);return((h^h>>>16)>>>0)/4294967296};
+/* el tiempo de un mes es fijo para cada ciudad y partida */
+function tiempo(b,m=st.m){const c=CLI(b),e=estac(m),y=anio(m),x=azar((st.sem=st.sem||uid('w'))+(b.city||'vigo')+m);
+  let t='sol';if(e===0){if(b.city==='madrid'&&y===2021&&m%12===0)t='nieve';else t=x<c.ni?'nieve':x<c.ni+c.ll?'lluvia':c.f>=2?'frio':'sol'}
+  else if(e===2){if(c.c>=1&&x<.1+c.c*.12+(y>=2015?.12:0))t='ola'}
+  else if(x<c.ll*(e===1?.7:1))t='lluvia';
+  return{e,t}}
+const sur=b=>hsh(b.id+'o')%2===0;
+const calefOk=(b,f)=>!!(b.amen.calefc||(f.up||{}).calef);
+const toldoOk=f=>!!(f.up||{}).toldo||hsh(f.id)%4===0;
+/* cuánto pesa el clima en el ánimo de un piso este mes */
+function confort(b,f,t,tm){const c=CLI(b),q=plOf(b,f.floor),fragil=has(t,'jubilado')||has(t,'ninos')?1.4:1,y=YN();let d=0,w=null;
+  if(tm.e===0){const x=c.f+(tm.t==='sol'||tm.t==='lluvia'?0:.5)+(f.floor===b.floors?.4:0)+(b.barrio==='afueras'?.3:0)+(sur(b)?0:.3)-(calefOk(b,f)?3:0)-(q.ventanas?1:0)-1;if(c.f>0&&x>0){d-=Math.min(4,x*1.2*fragil*(y<1980?.7:1));w=T('frío en casa','a cold flat')}}
+  else if(tm.e===2){const x=c.c+(tm.t==='ola'?1:0)+(f.floor===b.floors?.5:0)+(b.barrio==='centro'?.2:0)+(sur(b)?.4:0)-((f.up||{}).clima?3:0)-(toldoOk(f)?1:0)-(q.ventanas?.5:0)-1;if(c.c>0&&x>0){d-=Math.min(4,x*1.2*fragil*(y<1990?.6:1));w=T('calor en casa','a sweltering flat')}}
+  else if(tm.t==='sol')d+=.8;
+  if(tm.e===1&&has(t,'alergico')){d-=(2.5+(b.amen.azotea?1:0))*((f.up||{}).clima?.5:1);w=T('el polen','the pollen')}
+  return{d,w:d<-.5?w:null}}
 const sitio=b=>BARRIOS[b.barrio].n+' · '+CIU(b.city).n;
 /* tipo de las hipotecas nuevas según el año */
 const TIPOS=[[1970,.09],[1975,.13],[1980,.16],[1990,.155],[1992,.13],[1994,.105],[1996,.085],[1997,.065],[1998,.055],[1999,.045],[2000,.055],[2003,.035],[2006,.048],[2009,.03],[2016,.02],[2022,.03],[2023,.04]];
@@ -242,7 +272,7 @@ const tipo=()=>DF().int+(()=>{const y=YN();if(y>=2027)return RATE;let r=TIPOS[0]
 /* mantenimiento: cada parte del edificio tiene una vida útil en años */
 const EL={
   escalera:{n:T('Pintar escalera y portal','Paint the stairs and entrance'),v:5,c:b=>b.flats.length*150,mal:T('La escalera está descuidada: baja poco a poco el ánimo de todos.',"The stairwell looks shabby: everyone's mood slowly drops.")},
-  cubierta:{n:T('Impermeabilizar la cubierta','Waterproof the roof'),v:10,c:b=>1500+b.doors*1200,mal:T('Goteras en la última planta en otoño e invierno.',"Leaks on the top floor in autumn and winter.")},
+  cubierta:{n:T('Impermeabilizar la cubierta','Waterproof the roof'),v:10,c:b=>1500+b.doors*1200,mal:T('Goteras en la última planta cuando llueve o nieva.',"Leaks on the top floor when it rains or snows.")},
   fachada:{n:T('Rehabilitar la fachada','Restore the facade'),v:25,c:b=>Math.round(b.flats.length*700*(b.prob&&b.prob.k==='protegido'?1.5:1)),mal:T('El edificio se deteriora más rápido y llegan inspecciones.',"The building wears faster and inspections start coming.")},
   ascensor:{n:T('Modernizar el ascensor','Modernise the lift'),v:25,c:b=>4000+b.floors*800,si:b=>b.amen.ascensor,mal:T('Más averías del ascensor.',"More lift breakdowns.")},
   electrica:{n:T('Renovar la instalación eléctrica','Rewire the building'),v:35,c:b=>b.flats.length*700,mal:T('Apagones de vez en cuando.',"Power cuts now and then.")},
@@ -267,7 +297,7 @@ function comunidad(b,keep){b.wasCom=1;b.flats.forEach(f=>{if(keep.includes(f))re
 const pisoPrice=(b,f)=>Math.round(value(b)/b.flats.length*(.75+f.cond/400)/1000)*1000;
 const elegirF=b=>b.flats.filter(f=>!f.t).sort((x,y)=>y.cond-x.cond)[0]||b.flats.slice().sort((x,y)=>y.cond-x.cond)[0];
 const REQ={simple:{n:T('mayoría simple','a simple majority'),x:.5,gt:1},tercio:{n:T('un tercio','one third'),x:1/3},tresq:{n:T('tres quintos','three fifths'),x:.6}};
-const REQK={tdt:'tercio',ascensor:'simple',solar:'simple',fibra:'tercio',portero:'tresq',camaras:'tresq',azotea:'tresq',lavanderia:'tresq',bicis:'tresq',planta:'tresq'};
+const REQK={tdt:'tercio',ascensor:'simple',solar:'simple',fibra:'tercio',portero:'tresq',camaras:'tresq',azotea:'tresq',lavanderia:'tresq',bicis:'tresq',calefc:'tresq',planta:'tresq'};
 const reqOf=k=>REQ[REQK[k]||'simple'];
 const pasa=(x,r)=>r.gt?x>r.x+1e-9:x>=r.x-1e-9;
 const manda=(b,k)=>pasa(sh(b),reqOf(k));
@@ -371,7 +401,7 @@ function mood(fs,n){fs.forEach(f=>{if(f&&f.t)f.t.happy=clamp(f.t.happy+n,0,100)}
 function wpick(w){let s=0;for(const k in w)s+=w[k];let r=R()*s;for(const k in w){r-=w[k];if(r<=0)return k}return Object.keys(w)[0]}
 
 function market(b,f){const Bq=BARRIOS[b.barrio];let r=560*(st.mk||1)*Bq.mul*CIU(b.city).p*(.55+f.cond/220)*(.78+b.cond/450);const a=b.amen;
-  if(a.ascensor)r*=f.floor>=2?1.08:1.02;if(a.azotea)r*=1.04;if(a.lavanderia)r*=1.02;if(a.portero)r*=1.05;if(a.fibra)r*=1.02;if(a.bicis)r*=1.01;if(f.insul)r*=1.03;upsOf(b,f).forEach(u=>r*=u.r);if(needCert())r*=LETM[letra(b)];if(b.tur)r*=1.35;if(b.prob&&b.prob.k==='protegido')r*=1.08;return Math.round(r/5)*5}
+  if(a.ascensor)r*=f.floor>=2?1.08:1.02;if(a.azotea)r*=1.04;if(a.lavanderia)r*=1.02;if(a.portero)r*=1.05;if(a.fibra)r*=1.02;if(a.bicis)r*=1.01;if(a.calefc)r*=1.02;if(f.insul)r*=1.03;upsOf(b,f).forEach(u=>r*=u.r);if(needCert())r*=LETM[letra(b)];if(b.tur)r*=1.35;if(b.prob&&b.prob.k==='protegido')r*=1.08;return Math.round(r/5)*5}
 function val(n,barrio,cond,am,city){return (st.mk||1)**1.5*n*30000*BARRIOS[barrio].price*CIU(city).p*(.5+cond/200)*(1+am*.04)}
 const value=b=>probV(b)*(val(b.flats.length,b.barrio,b.cond,Object.keys(b.amen).filter(k=>b.amen[k]).reduce((s,k)=>s+(AM[k].v||1),0),b.city)+invest(b)*.7+(b.work?b.work.cost*.8:0));
 function upkeep(b){return Math.round(upkeep0(b)*DF().cost)}
@@ -400,7 +430,7 @@ function mudar(b,f,g){const ids=[f.t,g.t].filter(Boolean),old=new Map(ids.map(t=
   st.inbox=st.inbox.filter(e=>!(e.type==='queja'&&[e.f,e.g].some(x=>x===f.id||x===g.id)));
   st.inbox.forEach(e=>{if(e.type==='deuda')e.f=e.f===f.id?g.id:e.f===g.id?f.id:e.f});
   [f,g].forEach(x=>{if(!x.t)return;x.t.c0=x.cond;x.t.m0=x.t.months;const d=fit(b,x,x.t)-old.get(x.t);mood([x],d>0?10:d<0?-12:-3);hist(x.t,T('Se mudó al '+lbl(x),'Moved to '+lbl(x)))})}
-function genApps(b){const n=2+Math.floor(st.rep/34)+(R()<.5?1:0);return Array.from({length:n},()=>person(b))}
+function genApps(b){const mz=(st.m+1)%12,uni=b.barrio==='uni'||b.city==='salamanca';const n=(mz===8?(uni?2:1):uni&&(mz===6||mz===7)?-1:0)+2+Math.floor(st.rep/34)+(R()<.5?1:0);return Array.from({length:n},()=>person(b))}
 function makeB(o){const id='b'+Math.floor(R()*1e9).toString(36);const b={id,name:o.name,barrio:o.barrio,city:o.city||'vigo',built:o.built||YN()-40,wall:o.wall,fc:o.fc,floors:o.floors,doors:o.doors,cond:o.cond,amen:{},flats:[],apps:[],rel:[],pl:{},base:o.floors,work:null};initEl(b,false);
   for(let fl=1;fl<=o.floors;fl++)for(let d=0;d<o.doors;d++)b.flats.push({id:id+'-'+fl+d,floor:fl,door:d,cond:Math.round(clamp(o.cond+(R()-.5)*30,15,95)),insul:false,up:{},t:null});
   b.flats.forEach(f=>{if(R()<o.occ){const t=person(b);t.seen=[...t.tr];t.rent=Math.round(market(b,f)*t.k/5)*5;t.months=3+Math.floor(R()*40);f.t=t;fianza(f);t.end=t.ant?1e9:st.m+1+Math.floor(R()*40)}});
@@ -455,6 +485,15 @@ function wealth(){return st.money+st.buildings.reduce((s,b)=>s+value(b)*sh(b),0)
 
 /* ---------- events ---------- */
 const EV={
+  nevada:{com:1,title:T('Ha nevado',"Snowfall"),text:(e,b)=>T(`La nieve tapa la acera y el portal de ${esc(b.name)}.`,`Snow is blocking the pavement and the entrance at ${esc(b.name)}.`),
+    opts:()=>[[T('Sal y palas',"Salt and shovels"),180],[T('Esperar a que se derrita',"Wait for it to melt"),0]],def:1,ok:(e,b)=>b.flats.some(f=>f.t),
+    apply(e,b,i){if(i==0)mood(b.flats,2);else b.flats.forEach(f=>{if(f.t)mood([f],has(f.t,'jubilado')?-8:-3)})}},
+  ola:{com:1,title:T('Ola de calor',"Heatwave"),text:(e,b)=>T(`En ${esc(b.name)} no hay quien duerma. Quien no tiene aire acondicionado lo pasa mal.`,`Nobody can sleep at ${esc(b.name)}. Anyone without air conditioning is struggling.`),
+    opts:b=>[[T('Repartir ventiladores',"Hand out fans"),Math.max(1,b.flats.filter(f=>f.t&&!(f.up||{}).clima).length)*45],[T('Que cada uno se apañe',"Let them cope"),0]],def:1,ok:(e,b)=>b.flats.some(f=>f.t&&!(f.up||{}).clima),
+    apply(e,b,i){b.flats.forEach(f=>{if(!f.t||(f.up||{}).clima)return;mood([f],i==0?4:has(f.t,'jubilado')||has(f.t,'ninos')?-8:-3)})}},
+  caldera:{com:1,title:T('Caldera averiada',"Boiler breakdown"),text:(e,b)=>T(`${esc(b.name)} se ha quedado sin calefacción en pleno invierno.`,`${esc(b.name)} has lost its heating in the middle of winter.`),
+    opts:()=>[[T('Técnico urgente',"Emergency engineer"),550],[T('Esperar al servicio oficial',"Wait for the official service"),0]],def:1,ok:(e,b)=>!!b.amen.calefc&&b.flats.some(f=>f.t),
+    apply(e,b,i){if(i==0)mood(b.flats,1);else mood(b.flats,-8)}},
   fuga:{w:2,make(b){const c=b.flats.filter(f=>f.t&&f.floor>1&&at(b,f.floor-1,f.door).t&&(mio(f)||mio(at(b,f.floor-1,f.door))));if(!c.length)return null;const a=pick(c);return{f:a.id,g:at(b,a.floor-1,a.door).id}},
     title:T('Fuga de agua',"Water leak"),text:(e,b)=>T(`Una tubería del ${L(b,e.f)} gotea sobre el techo del ${L(b,e.g)}.`,`A pipe in flat ${L(b,e.f)} is dripping onto the ceiling of flat ${L(b,e.g)}.`),
     opts:()=>[[T('Fontanero urgente',"Emergency plumber"),450],[T('Esperar al seguro',"Wait for the insurance"),0]],def:1,
@@ -573,6 +612,9 @@ EV.story={w:0,
 /* pistas: qué puede pasar con cada opción, sin números. En las historias, una lista por paso */
 const NADA=T('Sin consecuencias',"No consequences");
 const PISTA={
+  nevada:[T('Todos lo agradecen',"Everyone appreciates it"),T('Molesta a todos, más a jubilados',"Annoys everyone, retirees most")],
+  ola:[T('Anima a quien no tiene aire acondicionado',"Cheers up anyone without air conditioning"),T('Lo pasan mal, sobre todo mayores y niños',"They suffer, especially the elderly and children")],
+  caldera:[T('Vuelve el calor el mismo día',"The heating is back the same day"),T('Baja mucho el ánimo de todos',"Everyone's mood drops a lot")],
   fuga:[T('Se arregla y ambos lo agradecen',"It gets fixed and both are grateful"),T('Se estropean los dos pisos y se enfadan',"Both flats get damaged and they get annoyed")],
   ascensor:[T('Nadie llega a molestarse',"Nobody gets upset"),T('Molesta a partir de la 2ª planta, más a jubilados',"Annoys those from the 2nd floor up, retirees most")],
   junta:[T('Mejora el edificio y anima a todos',"Improves the building and cheers everyone up"),T('Molesta un poco a todos',"Annoys everyone a little")],
@@ -748,7 +790,8 @@ function sim(){
     b.flats.forEach(f=>{if(f.ow&&!f.t&&R()<.15)okupar(b,f)});
     b.flats.forEach(f=>{f.cond=clamp(f.cond-(.7+(f.t?sum(f.t,'wear'):0))+(f.t&&has(f.t,'manitas')?1.3:0),5,100)});
     b.cond=clamp(b.cond-.45,5,100);
-    b.el=b.el||{};const due={};for(const k in EL)due[k]=elDue(b,k);const lluvia=[9,10,11,0,1,2].includes(st.m%12);
+    b.el=b.el||{};const due={};for(const k in EL)due[k]=elDue(b,k);const tm=tiempo(b),lluvia=tm.t==='lluvia'||tm.t==='nieve';
+    if(b.barrio==='puerto')b.cond=clamp(b.cond-.08,5,100);
     if(due.fachada)b.cond=clamp(b.cond-.35,5,100);
     if(due.cubierta)b.flats.forEach(f=>{if(f.floor===b.floors)f.cond=clamp(f.cond-(lluvia?2:.5),5,100)});
     b.elw=b.elw||{};for(const k in EL)if(due[k]&&b.elw[k]!==b.el[k]){b.elw[k]=b.el[k];lines.push(T(`${b.name}: toca ${EL[k].n.toLowerCase()} (han pasado ${elAge(b,k)} años)`,`${b.name}: ${EL[k].n.toLowerCase()} is due (${elAge(b,k)} years since it was last done)`))}
@@ -764,7 +807,7 @@ function sim(){
       const nz=x=>x&&x.t?noiseOf(x.t)*(x.insul?.5:1):0;
       let noise=nz(up)*(plOf(b,f.floor+1).suelo?.5:1);let src=nz(up)?up:null;
       [at(b,f.floor,f.door-1),at(b,f.floor,f.door+1)].forEach(x=>{if(nz(x)){noise+=nz(x)*.6;if(!src||nz(x)>nz(src))src=x}});
-      if(f.insul)noise*=.35;
+      if(f.insul)noise*=.35;if(st.m%12===7)noise*=.6;
       const nd=noise*sens*2.2;if(nd>.8){d-=nd;why.push(T('ruido','noise'))}
       const nb=neighbours(b,f);
       if(has(t,'alergico')&&nb.some(x=>has(x.t,'perro'))){d-=5;why.push(T('perro cerca','a dog nearby'))}
@@ -784,6 +827,7 @@ function sim(){
       if(b.amen.fibra)d+=has(t,'teletrab')?2.5:.3;if(b.amen.bicis&&(has(t,'estud')||has(t,'ninos')))d+=1.5;
       upsOf(b,f).forEach(u=>d+=u.h);
       {const q=fit(b,f,t);d+=q*2;if(q<0)why.push(t.pref==='bajo'?T('querría la 1ª planta','would like the first floor'):T('querría un ático','would like a top-floor flat'))}
+      {const q=confort(b,f,t,tm);d+=q.d;if(q.w)why.push(q.w)}
       if(b.work){d-=f.floor===b.floors?3:1;why.push(T('obras','building works'))}
       d+=(R()-.5)*4+(60-t.happy)*.04;
       t.happy=Math.round(clamp(t.happy+d,0,100));t.last=Math.round(d);t.why=why;t.months++;if(t.months%12===0){if(!t.ant)t.rent=Math.round(t.rent*1.02/5)*5;if(t.happy>=50)repAdd(.3,T('vecinos que siguen a gusto','neighbours who are still happy'))}if(t.calm>0)t.calm--;
@@ -804,9 +848,13 @@ function sim(){
         const z=salida(f,t.end>st.m+1);inc+=z.x;lines.push(T(`${t.name} se ha ido del ${lbl(f)} (${b.name}). ${z.txt}`,`${t.name} has moved out of ${lbl(f)} (${b.name}). ${z.txt}`));
         if(t.happy<25)repAdd(-1,T('vecinos que se van descontentos','unhappy neighbours moving out'));f.t=null}});
     exp+=Math.round(upkeep(b)*sh(b));
-    if(esCom(b)&&R()<.06&&!st.inbox.some(e=>e.type==='votacion'&&e.bid===b.id)){const due=Object.keys(EL).filter(k=>elDue(b,k)),ams=Object.keys(AM).filter(k=>!b.amen[k]&&hay(AM[k]));const k=due.length?pick(due):ams.length?pick(ams):null;if(k)addEv('votacion',b,{k})}
+    if(esCom(b)&&R()<.06&&!st.inbox.some(e=>e.type==='votacion'&&e.bid===b.id)){const due=Object.keys(EL).filter(k=>elDue(b,k)),ams=Object.keys(AM).filter(k=>!b.amen[k]&&hay(AM[k])&&(!AM[k].si||AM[k].si(b)));const k=due.length?pick(due):ams.length?pick(ams):null;if(k)addEv('votacion',b,{k})}
     if(b.work&&--b.work.left<=0){b.work=null;b.floors++;for(let d=0;d<b.doors;d++)b.flats.push({id:b.id+'-'+b.floors+d,floor:b.floors,door:d,cond:100,insul:false,up:{},t:null});lines.push(T(`Terminada la ${b.floors}ª planta de ${b.name}: ${b.doors} pisos nuevos para alquilar`,`Floor ${b.floors} of ${b.name} is finished: ${b.doors} new flats to let`))}
     if(R()<.55*Math.max(.35,1-.08*(st.buildings.length-1))){const pool={};for(const k in EV)if(EV[k].w)pool[k]=EV[k].w;if(due.tuberias)pool.fuga*=2;if(due.ascensor)pool.ascensor*=3;for(let g=0;g<6;g++){const k=wpick(pool);const data=EV[k].make(b);if(data){addEv(k,b,data);break}}}
+    if((tm.t==='nieve'||tm.t==='frio')&&due.tuberias&&R()<.12){const f=pick(b.flats),x=Math.round(350*DF().cost*sh(b));f.cond=clamp(f.cond-10,5,100);exp+=x;lines.push(T(`Se hielan las tuberías viejas de ${b.name}: ${eur(x)} de reparación`,`The old pipes at ${b.name} freeze: ${eur(x)} in repairs`))}
+    {const sg=tiempo(b,st.m+1),k=sg.t==='nieve'?'nevada':sg.t==='ola'?'ola':null,z=Math.max(.35,1-.08*(st.buildings.length-1));
+      if(k&&st.m-(b.avT??-99)>6&&R()<.6*z){const e={type:k,bid:b.id};if(!EV[k].ok||EV[k].ok(e,b)){b.avT=st.m;addEv(k,b,{})}}
+      if(sg.e===0&&b.amen.calefc&&R()<.05*z&&!st.inbox.some(e=>e.type==='caldera'&&e.bid===b.id))addEv('caldera',b,{})}
     b.apps=genApps(b);
     const occM=occ.filter(mio),av=occM.length?occM.reduce((s,f)=>s+(f.t?f.t.happy:0),0)/occM.length:50;
     if(occM.length)repAdd(clamp((av-50)/25,-1.5,1.5)*Math.min(1,occM.length/6),T('ánimo de los vecinos',"neighbours' mood"));
@@ -881,6 +929,9 @@ function facade(b){
   for(let i=0;i<NB;i++){s+=rc(L,i?i*bh2:-1200,LW,i?bh2:bh2+1200,`var(--k${i})`);if(i<NB-1)for(let x=0;x<VW;x+=4)s+=rc(x+((x/4)%2?0:2),i*bh2+bh2-4,U,U,`var(--k${i+1})`)+rc(x+((x/4)%2?2:0),i*bh2+bh2-2,U,U,`var(--k${i+1})`)}
   [[.05,.03],[.16,.07],[.34,.02],[.79,.05],[.92,.1],[.68,.08],[.44,.1]].forEach(([a,c])=>s+=rc(VW*a,VH*c,U,U,'var(--star)'));
   s+=disc(VW*.85,VH*.12,26,'var(--sun)')+disc(VW*.85-8,VH*.12-6,6,'var(--crat)')+disc(VW*.85+8,VH*.12+8,4,'var(--crat)');
+  const tm=tiempo(b),E=tm.e,nev=tm.t==='nieve',dd=st.dia||1,NV='#f4f8ff',NV2='#c8d8ec',cae=st.modoT==='turnos'||!st.dia||azar(b.city+st.m+'d'+dd)<.7,llu=tm.t==='lluvia'&&cae,verde=CLI(b).f<.5&&CLI(b).ni===0;
+  if(tm.t==='ola')s+=`<g opacity=".35">${disc(VW*.85,VH*.12,44,'var(--sun)')}</g>`;
+  if(llu||nev)s+=rc(L,-1200,LW,yG+1200,nev?'#94b0c2':'#566c86','.38')+NUBE(VW*.8,VH*.09)+NUBE(VW*.3,VH*.05)+NUBE(VW*.72,VH*.17)+NUBE(-VW*.2,VH*.08)+NUBE(VW*1.08,VH*.06);
   s+=NUBE(VW*.06,VH*.16)+NUBE(VW*.56,VH*.1);
   // ciudad lejana con ventanas
   [[0,.62,90],[80,.54,70],[150,.68,60],[-.2,.58,80],[-.1,.48,70],[-.02,.64,60]].forEach(([x,h,w],i)=>{const bx=x<=0&&i>2?VW+x*VW*0.9-w:x,by=q(yG-VH*h*.55);
@@ -897,6 +948,8 @@ function facade(b){
   // cornisa
   s+=rc(x0-14,yT-26,bw+28,10,PD)+rc(x0-14,yT-16,bw+28,4,PD2)+rc(x0-8,yT-12,bw+16,12,PD)+rc(x0-14,yT-28,bw+28,2,'#fff6e0');
   for(let x=x0-6;x<x0+bw+6;x+=12)s+=rc(x,yT-12,6,8,PD3);
+  if(nev&&!b.work){s+=rc(x0-14,yT-34,bw+28,8,NV);for(let x=x0-14,i=0;x<x0+bw+10;x+=18,i++)s+=rc(x,yT-26,12,2+(i*7+hb)%4*2,NV)}
+  if(st.m%12===11&&!b.work)for(let x=x0-8,i=0;x<x0+bw+8;x+=14,i++)s+=rc(x,yT-14+(i%4===1||i%4===3?3:i%4===2?5:0),4,4,['#d93a14','#ffcd75','#38b764','#41a6f6'][(i+dd)%4]);
   // azotea
   if(b.work){const t0=yT-28-88;s+=rc(x0,t0,bw,88,BR3);
     for(let r=0;r<7;r++)for(let c=0;c<bw/24;c++){const bx=x0+c*24+(r%2?12:0);if(bx+22<=x0+bw&&(c+r)%5)s+=rc(bx,t0+r*12+2,22,8,BR2)}
@@ -904,6 +957,7 @@ function facade(b){
     s+=rc(x0-10,t0+24,bw+20,4,WOOD)+rc(x0-10,t0+60,bw+20,4,WOOD)+rc(x0+bw/2-76,t0+30,152,28,INK)+rc(x0+bw/2-72,t0+34,144,20,'#ffcd75')+`<text x="${x0+bw/2}" y="${t0+49}" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="${INK}">${T('OBRAS','WORKS')}: ${b.work.left} ${b.work.left==1?T('MES','MONTH'):T('MESES','MONTHS')}</text>`}
   else{
     [[x0+30,48],[x0+70,36]].forEach(([cx,h])=>s+=rc(cx,yT-28-h,24,h,INK)+rc(cx+2,yT-26-h,20,h-2,BR2)+rc(cx-2,yT-32-h,28,6,PD)+rc(cx+2,yT-16-h,20,2,MOR,'.6'));
+    if(nev)[[x0+30,48],[x0+70,36]].forEach(([cx,h])=>s+=rc(cx-2,yT-36-h,28,6,NV));
     s+=disc(x0+40,yT-92,6,'var(--smoke)')+disc(x0+46,yT-104,8,'var(--smoke)')+disc(x0+38,yT-118,10,'var(--smoke)');
     if(b.amen.fibra){const ax=x0+116;s+=rc(ax,yT-56,4,28,INK)+disc(ax+2,yT-64,20,INK)+disc(ax+2,yT-64,16,'#f4f4f4')+disc(ax+2,yT-64,6,'#c8ccd8')+rc(ax-2,yT-68,8,8,'#b13e53')}
     else s+=rc(x0+122,yT-82,2,54,INK)+rc(x0+108,yT-74,30,2,INK)+rc(x0+112,yT-64,22,2,INK)+rc(x0+116,yT-54,14,2,INK);
@@ -951,11 +1005,12 @@ function facade(b){
     // alféizar
     g+=rc(wx-10,wy+wh,ww+20,6,PD)+rc(wx-10,wy+wh+6,ww+20,2,PD3);
     if(t&&(has(t,'manitas')||has(t,'amable'))&&!up.balcon)g+=rc(wx+4,wy+wh-10,14,10,'#b5651d')+disc(wx+11,wy+wh-16,8,'#257a4a')+disc(wx+9,wy+wh-18,5,'#38b764')+rc(wx+6,wy+wh-24,4,4,'#e04060');
+    if(nev)g+=rc(wx-10,wy+wh-4,ww+20,6,NV)+rc(wx-10,wy-20,ww+20,4,NV);else if(tm.t==='frio')g+=[0,1,2,3].map(i=>rc(wx,wy+wh-6-i*4,14-i*4,2,'#e6f4ff','.9')+rc(wx+ww-14+i*4,wy+wh-6-i*4,14-i*4,2,'#e6f4ff','.9')).join('');
     if(f.cond<35)g+=rc(wx-8,wy+wh+8,30,12,INK,'.25')+rc(wx+ww-14,wy-2,2,16,INK,'.5')+rc(wx+ww-12,wy+12,2,12,INK,'.5')+rc(wx+ww-10,wy+22,2,10,INK,'.5');
     if(up.balcon){const by=wy+wh-26;g+=rc(wx-14,wy+wh+2,ww+28,8,PD2)+rc(wx-14,wy+wh+10,ww+28,2,INK,'.4')+rc(wx-14,by,ww+28,4,INK);
       for(let x=wx-12;x<wx+ww+14;x+=8)g+=rc(x,by+4,2,24,INK);for(let x=wx-6;x<wx+ww+10;x+=16)g+=rc(x,by+12,6,2,INK)+rc(x+2,by+10,2,6,INK);
       [[wx-10,'#e04060'],[wx+ww-6,'#ffcd75']].forEach(([px,fc])=>g+=rc(px,by-10,14,10,'#b5651d')+rc(px,by-10,14,2,'#d98a3a')+disc(px+7,by-16,8,'#257a4a')+disc(px+5,by-18,5,'#38b764')+rc(px+2,by-22,4,4,fc)+rc(px+9,by-18,4,4,fc)+rc(px+6,by-26,4,4,fc))}
-    else if(t&&hf%4===0){const ty=wy-14,c2=['#257179','#d93a14','#3b5dc9'][(hf>>>4)%3];for(let i=0;i<10;i++)g+=rc(wx-8+i*12,ty,12,20,i%2?'#f4f4f4':c2)+rc(wx-6+i*12,ty+20,8,4,i%2?'#f4f4f4':c2);g+=rc(wx-8,ty,120,2,INK,'.5')}
+    else if(up.toldo||t&&hf%4===0){const ty=wy-14,c2=['#257179','#d93a14','#3b5dc9'][(hf>>>4)%3];for(let i=0;i<10;i++)g+=rc(wx-8+i*12,ty,12,20,i%2?'#f4f4f4':c2)+rc(wx-6+i*12,ty+20,8,4,i%2?'#f4f4f4':c2);g+=rc(wx-8,ty,120,2,INK,'.5')}
     if(up.clima)g+=rc(wx+ww+8,wy+40,26,22,INK)+rc(wx+ww+10,wy+42,22,18,'#d8dce4')+[0,1,2].map(i=>rc(wx+ww+12,wy+46+i*4,18,2,'#9aa2b0')).join('')+rc(wx+ww+20,wy+62,2,10,'#6a7888');
     if(f.insul)g+=`<rect x="${wx-8}" y="${wy-4}" width="${ww+16}" height="${wh+8}" fill="none" stroke="#41a6f6" stroke-width="3" stroke-dasharray="8 4"/>`;
     s+=g+'</g>'});
@@ -981,10 +1036,19 @@ function facade(b){
   s+=rc(L,yG,LW,16,'var(--walk)');for(let x=L;x<VW+2400;x+=32)s+=rc(x,yG,2,16,INK,'.12');s+=rc(L,yG+16,LW,6,'var(--curb)')+rc(L,yG+22,LW,VH-yG+400,'var(--street)');
   for(let x=L+10;x<VW+2400;x+=80)s+=rc(x,yG+70,44,6,'#e8e8e8','.8');
   const fx=x0-64;s+=`<g opacity=".16">${disc(fx+10,yG-176,46,'var(--glow)')}</g>`+rc(fx+6,yG-170,8,170,INK)+rc(fx+8,yG-168,4,166,'#3d4666')+rc(fx,yG-10,20,10,INK)+rc(fx-6,yG-186,32,6,INK)+rc(fx-2,yG-180,24,12,'#fff3c4')+rc(fx,yG-192,20,6,INK);
-  const ax=x0-136;s+=rc(ax-6,yG-90,12,90,'#5a3825')+rc(ax-2,yG-90,4,90,WOOD)+disc(ax,yG-130,50,'#1e5a3a')+disc(ax-10,yG-140,40,'#257a4a')+disc(ax-18,yG-152,26,'#38b764')+disc(ax-24,yG-160,12,'#a7f070')+disc(ax+22,yG-118,22,'#257a4a')+rc(ax-20,yG-6,40,6,'#5a3825');
+  const ax=x0-136;s+=rc(ax-6,yG-90,12,90,'#5a3825')+rc(ax-2,yG-90,4,90,WOOD);
+  if(E===0&&!verde){[[-4,-172,8,84],[-34,-116,32,6],[-34,-146,6,32],[-46,-134,14,4],[4,-128,32,6],[30,-158,6,32],[34,-146,14,4],[-20,-150,18,6],[-20,-174,6,26],[4,-160,16,4],[16,-180,4,22]].forEach(([dx,dy,w,h])=>{s+=rc(ax+dx,yG+dy,w,h,'#5a3825');if(nev)s+=rc(ax+dx-2,yG+dy-4,w+4,4,NV)})}
+  else{const H=E===3&&!verde?['#8a3b1e','#b5551d','#ef7d57','#ffcd75']:E===1?['#1e5a3a','#38b764','#a7f070','#ffd0e0']:['#1e5a3a','#257a4a','#38b764','#a7f070'];
+    s+=disc(ax,yG-130,50,H[0])+disc(ax-10,yG-140,40,H[1])+disc(ax-18,yG-152,26,H[2])+disc(ax-24,yG-160,12,H[3])+disc(ax+22,yG-118,22,H[1]);
+    if(E===1)for(let i=0;i<26;i++){const a=azar(b.id+'a'+i)*6.28,z=Math.sqrt(azar(b.id+'z'+i))*44;s+=rc(ax+Math.cos(a)*z,yG-132+Math.sin(a)*z,6,6,i%3?'#ff9ec0':'#f4f4f4')}
+    if(E===3&&!verde)for(let i=0;i<18;i++)s+=rc(ax-90+azar(b.id+'x'+i)*230,yG+azar(b.id+'y'+i)*18,6,4,H[1+i%3])}
+  s+=rc(ax-20,yG-6,40,6,'#5a3825');
+  if(nev){s+=rc(L,yG,LW,12,NV)+rc(L,yG+12,LW,4,NV2)+rc(L,yG+22,LW,8,NV);for(let x=L;x<VW+2400;x+=54)s+=rc(x,yG+30,30,4,NV2)+rc(x+12,yG-4,26,4,NV)}
+  if(llu)for(let i=0;i<7;i++)s+=rc(VW*(i*.19-.15),yG+(i%2?84:60),70,4,'#94b0c2','.55')+rc(VW*(i*.19-.15)+10,yG+(i%2?88:64),48,2,'#d8ecf4','.5');
   if(b.amen.bicis){const qx=x0+bw+sh+46;s+=disc(qx-16,yG-12,12,INK)+disc(qx+16,yG-12,12,INK)+disc(qx-16,yG-12,8,'#94b0c2')+disc(qx+16,yG-12,8,'#94b0c2')+disc(qx-16,yG-12,3,INK)+disc(qx+16,yG-12,3,INK)+rc(qx-14,yG-34,28,4,'#b13e53')+rc(qx-12,yG-30,4,18,'#b13e53')+rc(qx+10,yG-30,4,18,'#b13e53')+rc(qx-10,yG-42,12,4,INK)+rc(qx+10,yG-42,8,4,INK)}
   const cx=x0+bw-60,cc=['#b13e53','#3b5dc9','#38b764','#ef7d57'][hb%4];
   s+=rc(cx,yG+28,170,30,INK)+rc(cx+2,yG+30,166,26,cc)+rc(cx+30,yG+8,100,22,INK)+rc(cx+32,yG+10,96,20,cc)+rc(cx+38,yG+12,38,16,'#73eff7')+rc(cx+82,yG+12,40,16,'#73eff7')+rc(cx+40,yG+14,6,6,'#fff','.7')+rc(cx+2,yG+36,166,2,shade(cc,1.3))+rc(cx+160,yG+36,8,8,'#ffcd75')+rc(cx+2,yG+36,6,8,'#ef7d57');
+  if(nev)s+=rc(cx+30,yG+4,100,6,NV)+rc(cx+2,yG+26,28,4,NV)+rc(cx+132,yG+26,36,4,NV);
   [cx+30,cx+128].forEach(x=>s+=disc(x,yG+58,14,INK)+disc(x,yG+58,7,'#94b0c2')+disc(x,yG+58,3,INK));
   // obras en marcha
   const ob=Object.keys(b.obras||{});
@@ -999,6 +1063,12 @@ function facade(b){
   const ctr=f=>[x0+P+f.door*CW+85,gy-f.floor*CH+64];
   (b.rel||[]).forEach(r=>{const a=findT(b,r.a),c=findT(b,r.b);if(!a||!c)return;const[x1,y1]=ctr(a),[x2,y2]=ctr(c),mx=(x1+x2)/2,my=(y1+y2)/2;
     s+=r.k==='amigos'?`<g><title>${T('Amistad','Friendship')}</title>${pix(HEART,q(mx-14),q(my-12),4,{X:'#e04060'},INK)}</g>`:`<g><title>${T('Bronca','Feud')}</title>${pix(BOLT,q(mx-10),q(my-14),4,{X:'#ffcd75'},INK)}</g>`});
+  {const capa=(id,w,h,o,dx,dy)=>`<defs><pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" patternTransform="translate(${dx} ${dy})">${o}</pattern></defs><rect x="-3000" y="-1200" width="${VW+6000}" height="${yG+1222}" fill="url(#${id})" pointer-events="none"/>`;
+    if(llu)s+=capa('p-ll',64,88,[[6,4],[38,20],[20,50],[54,62]].map(([x,y])=>[0,1,2,3].map(i=>rc(x-i*2,y+i*6,2,6,'#d8ecf4','.75')).join('')).join(''),dd*22%64,dd*34%88);
+    else if(nev&&cae)s+=capa('p-ni',96,104,[[8,10,6],[52,28,8],[30,54,6],[78,64,6],[12,84,8],[60,90,6],[84,12,4],[36,8,4]].map(([x,y,w])=>rc(x,y,w,w,'#fff','.95')).join(''),dd*14%96,dd*26%104);
+    else if(E===1&&tm.t==='sol')s+=capa('p-po',220,190,[[20,30],[120,80],[70,140],[180,20],[200,150]].map(([x,y],i)=>rc(x,y,4,4,i%2?'#ffcd75':'#ff9ec0','.9')).join(''),dd*18%220,dd*10%190);
+    else if(E===3&&!verde)s+=capa('p-ho',260,230,[[30,40],[150,90],[90,180],[220,20]].map(([x,y],i)=>rc(x,y,6,4,['#ef7d57','#ffcd75','#b5551d'][i%3])+rc(x+2,y+4,2,2,'#8a3b1e')).join(''),dd*22%260,dd*30%230);
+    if(tm.t==='ola'||tm.t==='frio')s+=`<rect x="-5000" y="-5000" width="20000" height="20000" fill="${tm.t==='ola'?'#ffb040':'#bfe0ff'}" opacity=".13" pointer-events="none"/>`}
   {const fz=fase();if(fz===0||fz===2)s+=`<rect x="-5000" y="-5000" width="20000" height="20000" fill="${fz===0?'#ffcd75':'#ef7d57'}" opacity="${fz===0?.12:.2}" pointer-events="none"/>`}
   return s+'</svg>'}
 /* 0 amanecer · 1 día · 2 atardecer · 3 noche */
@@ -1060,8 +1130,8 @@ function menuPiso(b,f){const t=f.t,x=`data-f="${f.id}"`,vac=T('El piso está vac
 function pMudar(b,f){const q=b.flats.filter(x=>x!==f&&mio(x)).sort((x,y)=>!!x.t-!!y.t||x.floor-y.floor||x.door-y.door);
   const say=(x,y,t)=>{const d=fit(b,y,t)-fit(b,x,t);return d>0?T('le encanta','loves it'):d<0?T('no le gusta','dislikes it'):T('le da algo de pereza','finds it a bit of a bother')};
   return `${T(`<h3>¿A dónde se muda ${esc(first(f.t))}?</h3><p class="mut">Cada uno conserva su alquiler. Al mudarse se archivan sus quejas por ruido.</p>`,`<h3>Where should ${esc(first(f.t))} move?</h3><p class="mut">Everyone keeps their own rent. Moving clears their noise complaints.</p>`)}<div class="acts">${q.map(x=>btn('mudar',x.t?T(`${lbl(x)}: cambiar con ${esc(first(x.t))}`,`${lbl(x)}: swap with ${esc(first(x.t))}`):T(`${lbl(x)}: libre`,`${lbl(x)}: empty`),T(`A ${esc(first(f.t))} ${say(f,x,f.t)}${x.t?` · a ${esc(first(x.t))} ${say(x,f,x.t)}`:''}`,`${esc(first(f.t))} ${say(f,x,f.t)}${x.t?` · ${esc(first(x.t))} ${say(x,f,x.t)}`:''}`),MUD,`data-f="${f.id}" data-g="${x.id}"`,x.t?'':'pri')).join('')}</div>`}
-function pFM(f){
-  return `<h3>${T('Mejoras de este piso','Upgrades for this flat')}</h3><div class="menu" style="margin-top:6px">${Object.keys(FM).filter(k=>hay(FM[k])).map(k=>{const u=FM[k],h=(f.up||{})[k];return opt(!h&&hay(u),'fup',u.n,`−${eur(u.c)} · ${u.d}`,h?T('Ya lo tiene','Already has it'):T('Llega en ','Arrives in ')+u.y,u.c,`data-f="${f.id}" data-k="${k}"`)}).join('')}</div>
+function pFM(f){const b=B();
+  return `<h3>${T('Mejoras de este piso','Upgrades for this flat')}</h3><div class="menu" style="margin-top:6px">${Object.keys(FM).filter(k=>hay(FM[k])&&(k!=='calef'||CLIM[b.city]===undefined||CLI(b).f>0)).map(k=>{const u=FM[k],h=(f.up||{})[k]||(k==='toldo'&&toldoOk(f));return opt(!h&&hay(u),'fup',u.n,`−${eur(u.c)} · ${u.d}`,h?T('Ya lo tiene','Already has it'):T('Llega en ','Arrives in ')+u.y,u.c,`data-f="${f.id}" data-k="${k}"`)}).join('')}</div>
   <div class="acts">${btn('verpl',T(`Mejorar toda la ${f.floor}ª planta`,`Upgrade the whole of floor ${f.floor}`),'',0,`data-n="${f.floor}"`)}</div>`}
 function pMejoras(b){
   const fl=clamp(st.ui.pl||1,1,b.floors),q=plOf(b,fl),cf=costeF(b),ent=Math.round(cf*.3),full=b.floors>=topeF(b),low=b.cond<50,l=st.loans.find(x=>x.b===b.id),nc=cuota((l?l.p:0)+cf-ent,l?l.r:tipo(),TERM);
@@ -1070,7 +1140,7 @@ function pMejoras(b){
   ${b.work||full?'':esCom(b)&&!manda(b,'planta')?T(`<p class="mut"><b>Hace falta tener tres quintos de los pisos</b> (tienes el ${Math.round(sh(b)*100)} %). Las plantas nuevas serían tuyas.</p>`,`<p class="mut"><b>You need to own three fifths of the flats</b> (you have ${Math.round(sh(b)*100)} %). The new floors would be yours.</p>`):low?T('<p class="neg"><b>Antes hay que rehabilitar: el edificio debe estar al 50 %.</b></p>','<p class="neg"><b>Refurbish first: the building must be at 50 %.</b></p>'):`<div class="acts">${btn('planta',T('Al contado','Pay cash'),'−'+eur(cf),cf,'data-m="cash"','pri')}${btn('planta',l?T('Ampliando la hipoteca','Extending the mortgage'):T('Con hipoteca','With a mortgage'),T(`−${eur(ent)} ahora · cuota ${l?eur(l.c)+' → ':''}${eur(nc)}, a 20 años`,`−${eur(ent)} now · payment ${l?eur(l.c)+' → ':''}${eur(nc)}, over 20 years`),ent,'data-m="loan"')}</div>`}</div>
   <h3>${T('Por planta','By floor')}</h3><div class="stabs" style="margin:6px 0">${Array.from({length:b.floors},(_,i)=>`<button data-a="verpl" data-n="${i+1}" aria-pressed="${fl===i+1}">${T(`${i+1}ª`,['1st','2nd','3rd'][i]||`${i+1}th`)}</button>`).join('')}</div>
   ${Object.entries(PM).filter(([k,a])=>hay(a)).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${q[k]?T('<span class="chip">Hecho</span>','<span class="chip">Done</span>'):hay(a)?'':`<span class="chip">${T('Llega en','Arrives in')} ${a.y}</span>`}<p class="mut" style="margin:4px 0">${a.d}</p>${q[k]||!hay(a)?'':bCom(b,k,'pup',T(`Hacer en la ${fl}ª planta`,`Do it on floor ${fl}`),a.c*b.doors,`data-n="${fl}" data-k="${k}"`)}</div>`).join('')}
-  <h3>${T('De todo el edificio','Whole building')}</h3>${Object.entries(AM).filter(([k,a])=>hay(a)).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${b.amen[k]?T('<span class="chip">Instalado</span>','<span class="chip">Installed</span>'):hay(a)?'':`<span class="chip">${T('Llega en','Arrives in')} ${a.y}</span>`}<p class="mut" style="margin:4px 0">${a.d} ${T('Mantenimiento','Maintenance')} ${eur(a.m)}${T('/mes','/month')}.</p>${b.amen[k]||!hay(a)?'':bCom(b,k,'amen',T('Instalar','Install'),a.c(b),`data-k="${k}"`)}</div>`).join('')}`}
+  <h3>${T('De todo el edificio','Whole building')}</h3>${Object.entries(AM).filter(([k,a])=>hay(a)&&(!a.si||a.si(b)||b.amen[k])).map(([k,a])=>`<div class="card"><b>${a.n}</b> ${b.amen[k]?T('<span class="chip">Instalado</span>','<span class="chip">Installed</span>'):hay(a)?'':`<span class="chip">${T('Llega en','Arrives in')} ${a.y}</span>`}<p class="mut" style="margin:4px 0">${a.d} ${T('Mantenimiento','Maintenance')} ${eur(a.m)}${T('/mes','/month')}.</p>${b.amen[k]||!hay(a)?'':bCom(b,k,'amen',T('Instalar','Install'),a.c(b),`data-k="${k}"`)}</div>`).join('')}`}
 function appCards(b,flats){
   if(!certOk(b))return T(`<div class="card"><b>Falta el certificado energético</b><p class="mut">Desde junio de 2013 no puedes alquilar a inquilinos nuevos sin él. Sácalo en la pestaña Edificio.</p></div>`,`<div class="card"><b>Energy certificate missing</b><p class="mut">Since June 2013 you cannot let to new tenants without one. Get it in the Building tab.</p></div>`);
   if(!b.apps.length)return T('<p class="mut">Nadie más este mes. Vuelve el mes que viene.</p>','<p class="mut">No one else this month. Come back next month.</p>');
@@ -1078,10 +1148,14 @@ function appCards(b,flats){
     <div class="acts">${flats.map(f=>btn('rent',flats.length>1?T('Al ','Let ')+lbl(f):T('Alquilar aquí','Let it here'),eur(Math.round(market(b,f)*a.k/5)*5)+T(' al mes',' a month')+(fit(b,f,a)>0?T(' · la planta que quiere',' · the floor they want'):fit(b,f,a)<0?T(' · no es su planta',' · not their floor'):''),0,`data-i="${i}" data-f="${f.id}"`,'pri')).join('')}</div></div>`).join('')+T(`<p class="mut">Todos dejan un mes de fianza. Con más reputación vienen más candidatos y ves mejor sus defectos.</p>`,`<p class="mut">Everyone pays one month's deposit. With more reputation you get more applicants and see their flaws more clearly.</p>`)}
 function pCand(b){const e=b.flats.filter(f=>!f.t&&mio(f));
   return `<h2>${T('Candidatos','Applicants')}</h2><p class="mut">${e.length?T(`${e.length} piso${e.length>1?'s':''} libre${e.length>1?'s':''} en ${esc(b.name)}`,`${e.length} empty flat${e.length>1?'s':''} in ${esc(b.name)}`):T('No tienes pisos libres en este edificio.','You have no empty flats in this building.')}</p>`+(e.length?appCards(b,e):'')}
+const climaTxt=b=>{const t=tiempo(b);return ESTN[t.e]+(t.t==='sol'?'':', '+TMN[t.t])};
+function pClima(b){const c=CLI(b),fs=b.flats.filter(f=>mio(f)),fr=c.f>=2?fs.filter(f=>!calefOk(b,f)).length:0,ca=c.c>=1.5&&YN()>=1990?fs.filter(f=>!(f.up||{}).clima).length:0,a=[];
+  if(fr)a.push(T(`${fr} ${fr==1?'piso tuyo sin calefacción pasa':'pisos tuyos sin calefacción pasan'} frío en invierno`,`${fr} of your flats ${fr==1?'has':'have'} no heating for the winter`));if(ca)a.push(T(`${ca} ${ca==1?'piso tuyo sin aire acondicionado pasa':'pisos tuyos sin aire acondicionado pasan'} calor en verano`,`${ca} of your flats ${ca==1?'has':'have'} no air conditioning for the summer`));
+  return `<h3>${T('Clima','Weather')}</h3><p class="mut">${climaTxt(b)}. ${CIU(b.city).n}: ${c.d}. ${sur(b)?T('Fachada al sur: más calor en verano.','Faces south: hotter in summer.'):T('Fachada al norte: más frío en invierno.','Faces north: colder in winter.')}${b.barrio==='puerto'?T(' El salitre del puerto desgasta el edificio.',' Sea salt from the harbour wears the building down.'):''}</p>${a.length?`<ul class="help">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}`}
 function pEdif(b){
   const occ=b.flats.filter(f=>f.t&&mio(f)),inc=occ.reduce((s,f)=>s+f.t.rent,0),up=Math.round(upkeep(b)*sh(b)),com=esCom(b),av=occ.length?Math.round(occ.reduce((s,f)=>s+f.t.happy,0)/occ.length):0,loan=st.loans.find(l=>l.b===b.id),debt=debtOf(b.id);
   return `<h2>${esc(b.name)}</h2><p class="mut">${sitio(b)} · ${T(`${b.floors} plantas · ${b.flats.length} pisos · construido en ${b.built} (${YN()-b.built} años)`,`${b.floors} floors · ${b.flats.length} flats · built in ${b.built} (${YN()-b.built} years old)`)}</p>
-  <div class="row"><span>${T('Estado del edificio','Building condition')}</span><b>${Math.round(b.cond)} %</b></div>${bar(b.cond,'var(--ink)')}
+  <div class="row"><span>${T('Estado del edificio','Building condition')}</span><b>${Math.round(b.cond)} %</b></div>${bar(b.cond,'var(--ink)')}${pClima(b)}
   ${com?`<div class="card">${T(`<b>Comunidad de propietarios</b><p class="mut" style="margin:4px 0">Tienes ${misF(b).length} de ${b.flats.length} pisos (${Math.round(sh(b)*100)} % de los votos). Pagas tu parte de los gastos y de las obras comunes. Con mayoría decides tú; si no, vota la junta.</p>`,`<b>Owners' association</b><p class="mut" style="margin:4px 0">You own ${misF(b).length} of ${b.flats.length} flats (${Math.round(sh(b)*100)} % of the votes). You pay your share of the costs and of shared works. With a majority you decide; otherwise the owners' meeting votes.</p>`)}${bar(sh(b)*100,'var(--acc)')}
     <ul class="help">${b.flats.slice().sort((x,y)=>y.floor-x.floor||x.door-y.door).map(f=>`<li><b>${lbl(f)}</b> · ${f.ow?`${esc(f.ow.name)}, ${f.ow.vive?T('vive aquí','lives here'):T('lo alquila','lets it out')} · ${(CAR[f.ow.car]||CAR.normal).n.toLowerCase()}`:T('tuyo','yours')}</li>`).join('')}</ul></div>`:''}
   <div class="row"><span>${com?T('Tus pisos ocupados','Your occupied flats'):T('Ocupación','Occupancy')}</span><b>${occ.length} / ${misF(b).length}</b></div>
@@ -1127,12 +1201,12 @@ function pMant(b){if(!b.el)return '';const ks=Object.keys(EL).filter(k=>elOn(b,k
     return `<div class="card"><b>${e.n}</b> ${q<=0?T('<span class="chip neg">Toca ya</span>','<span class="chip neg">Due now</span>'):q<=2?T('<span class="chip">Toca pronto</span>','<span class="chip">Due soon</span>'):''}<p class="mut" style="margin:4px 0">${T(`Cada ${e.v} años · última vez en ${b.el[k]} (hace ${a} año${a===1?'':'s'}) · ${q<=0?e.mal:`toca en ${q} año${q===1?'':'s'}`}`,`Every ${e.v} years · last done in ${b.el[k]} (${a} year${a===1?'':'s'} ago) · ${q<=0?e.mal:`due in ${q} year${q===1?'':'s'}`}`)}</p>${q<=2?bCom(b,k,'renov',T('Hacerlo ahora','Do it now'),e.c(b),`data-k="${k}"`):''}</div>`}).join('')+
     (!esCom(b)&&tot&&ks.filter(k=>elDue(b,k)).length>1?`<div class="acts">${btn('renovtodo',T('Hacer todo lo que toca','Do everything that is due'),'−'+eur(tot),tot,'','pri')}</div>`:'')}
 function cardPiso(o,i){const b=o.bid?getB(o.bid):null,ent=Math.round(o.price*.3),cu=cuota(o.price-ent,tipo(),TERM);
-  return `<div class="card"><b>${T('Piso','Flat')} ${b?lbl(F(b,o.fid)):o.fl} ${T('en','in')} ${esc(o.name)}</b> <span class="chip">${T('Piso suelto','Single flat')}</span><p class="mut" style="margin:2px 0 6px">${sitio(o)} · ${T(`${b?`ya tienes ${misF(b).length} de ${b.flats.length} pisos aquí`:`${o.floors} plantas × ${o.doors} puertas · de ${o.built} · ${o.vacio?'vacío':'con inquilino'} · comunidad de propietarios`}`,`${b?`you already own ${misF(b).length} of ${b.flats.length} flats here`:`${o.floors} floors × ${o.doors} doors · from ${o.built} · ${o.vacio?'empty':'with a tenant'} · owners' association`}`)}</p>
+  return `<div class="card"><b>${T('Piso','Flat')} ${b?lbl(F(b,o.fid)):o.fl} ${T('en','in')} ${esc(o.name)}</b> <span class="chip">${T('Piso suelto','Single flat')}</span><p class="mut" style="margin:2px 0 6px">${sitio(o)} · ${CLI(o).d} · ${T(`${b?`ya tienes ${misF(b).length} de ${b.flats.length} pisos aquí`:`${o.floors} plantas × ${o.doors} puertas · de ${o.built} · ${o.vacio?'vacío':'con inquilino'} · comunidad de propietarios`}`,`${b?`you already own ${misF(b).length} of ${b.flats.length} flats here`:`${o.floors} floors × ${o.doors} doors · from ${o.built} · ${o.vacio?'empty':'with a tenant'} · owners' association`}`)}</p>
   <div class="row"><span>${T('Precio','Price')}</span><b>${eur(o.price)}</b></div>
   <div class="acts">${btn('buy',T('Al contado','Pay cash'),'−'+eur(o.price),o.price,`data-i="${i}" data-m="cash"`,'pri')}${btn('buy',T('Con hipoteca','With a mortgage'),T(`−${eur(ent)} y ${eur(cu)}/mes`,`−${eur(ent)} and ${eur(cu)}/month`),ent,`data-i="${i}" data-m="loan"`)}</div></div>`}
 function pComprar(){
   return `${T(`<h2>Comprar pisos y edificios</h2><p class="mut">Nuevas ofertas cada 3 meses. Con hipoteca pagas el 30 % de entrada y el resto al ${pct(tipo())} a 20 años. Un piso suelto te hace miembro de la comunidad de propietarios: compra más pisos del mismo edificio para tener mayoría o quedártelo entero.</p>`,`<h2>Buy flats and buildings</h2><p class="mut">New offers every 3 months. With a mortgage you pay 30 % down and the rest at ${pct(tipo())} over 20 years. A single flat makes you a member of the owners' association: buy more flats in the same building to get a majority or own it outright.</p>`)}`+st.market.map((o,i)=>{if(o.piso)return cardPiso(o,i);const ent=Math.round(o.price*.3),cu=cuota(o.price-ent,tipo(),TERM);
-    return `<div class="card"><b>${esc(o.name)}</b><p class="mut" style="margin:2px 0 6px">${sitio(o)} · ${T(`${o.floors} plantas × ${o.doors} puertas · de ${o.built} · ${Math.round(o.occ*100)} % ocupado aprox.`,`${o.floors} floors × ${o.doors} doors · from ${o.built} · approx. ${Math.round(o.occ*100)} % occupied`)}</p>
+    return `<div class="card"><b>${esc(o.name)}</b><p class="mut" style="margin:2px 0 6px">${sitio(o)} · ${CLI(o).d} · ${T(`${o.floors} plantas × ${o.doors} puertas · de ${o.built} · ${Math.round(o.occ*100)} % ocupado aprox.`,`${o.floors} floors × ${o.doors} doors · from ${o.built} · approx. ${Math.round(o.occ*100)} % occupied`)}</p>
     ${o.prob?`<p style="margin:0 0 6px"><b>⚠ ${PROB[o.prob].n}.</b> <span class="mut">${PROB[o.prob].d}</span></p>`:''}<div class="row"><span>${T('Estado','Condition')}</span><b>${o.cond} %</b></div>${bar(o.cond,'var(--ink)')}<div class="row"><span>${T('Precio','Price')}${o.prob?T(' (rebajado)',' (reduced)'):''}</span><b>${eur(o.price)}</b></div>
     <div class="acts">${btn('buy',T('Al contado','Pay cash'),'−'+eur(o.price),o.price,`data-i="${i}" data-m="cash"`,'pri')}${btn('buy',T('Con hipoteca','With a mortgage'),T(`−${eur(ent)} y ${eur(cu)}/mes`,`−${eur(ent)} and ${eur(cu)}/month`),ent,`data-i="${i}" data-m="loan"`)}</div></div>`}).join('')}
 
@@ -1147,7 +1221,7 @@ function render(){
   document.body.classList.toggle('mas',!!st.ui.mas);
   document.getElementById('btabs').innerHTML=st.buildings.map((x,i)=>`<button data-a="bld" data-i="${i}" aria-pressed="${i===st.ui.b&&!['comprar','nov','retos'].includes(st.ui.tab)}">${esc(x.name)}</button>`).join('')+`<button class="buy" data-a="tab" data-t="comprar" aria-pressed="${st.ui.tab==='comprar'}">+ ${T('Comprar','Buy')}</button><button data-a="tab" data-t="retos" aria-pressed="${st.ui.tab==='retos'}">${T('Retos','Challenges')} ${Object.keys(st.retos||{}).length}/${RETOS.length}</button><button data-a="tab" data-t="nov" aria-pressed="${st.ui.tab==='nov'}">${T('Novedades',"What's new")}${noLeidas()?`<span class="badge">${noLeidas()}</span>`:''}</button>`;
   const occ=b.flats.filter(f=>f.t).length;
-  document.getElementById('stage').innerHTML=`<div class="cap"><b>${esc(b.name)}</b>${sitio(b)} · ${esCom(b)?T(`tienes ${misF(b).length} de ${b.flats.length} pisos`,`you own ${misF(b).length} of ${b.flats.length} flats`):T(`${occ}/${b.flats.length} ocupados`,`${occ}/${b.flats.length} occupied`)}</div>`+facade(b);
+  document.getElementById('stage').innerHTML=`<div class="cap"><b>${esc(b.name)}</b>${sitio(b)} · ${climaTxt(b)} · ${esCom(b)?T(`tienes ${misF(b).length} de ${b.flats.length} pisos`,`you own ${misF(b).length} of ${b.flats.length} flats`):T(`${occ}/${b.flats.length} ocupados`,`${occ}/${b.flats.length} occupied`)}</div>`+facade(b);
   const n=st.inbox.filter(evOk).length,free=b.flats.filter(f=>!f.t&&mio(f)).length;
   const tabs=[['piso',T('Piso','Flat')],['cand',T('Candidatos','Applicants')+(free?`<span class="badge">${free}</span>`:'')],['edif',T('Edificio','Building')],['mej',T('Mejoras','Upgrades')],['avisos',T('Avisos','Notices')+(n?`<span class="badge">${n}</span>`:'')]];
   const body={piso:pPiso,cand:pCand,edif:pEdif,mej:pMejoras,avisos:pAvisos,comprar:pComprar,nov:pNov,retos:pRetos}[st.ui.tab](b);
@@ -1172,7 +1246,7 @@ const ADM={
   seria:{n:T('De confianza','Reliable'),p:.06,err:.03,req:1,d:T('Cobra el 6 % de los alquileres. Casi nunca se equivoca y reclama los impagos al primer mes.','Takes 6 % of the rent. Hardly ever gets it wrong and chases unpaid rent from the first month.')},
   vago:{n:T('Con despistes','Forgetful'),p:.03,err:.05,falta:.3,req:0,d:T('Cobra el 3 %. Sale barato, pero se le pasan cosas: a veces el aviso te llega a ti.','Takes 3 %. Cheap, but things slip: sometimes the notice lands on your desk anyway.')},
   listo:{n:T('Con picardía','Crafty'),p:.045,err:.03,roba:.05,req:1,d:T('Cobra el 4,5 %. Es rápido reclamando, pero de vez en cuando cobra de más.','Takes 4.5 %. Quick at chasing rent, but now and then overcharges you.')}};
-const ADMT={fuga:1,ascensor:1,plaga:1,inspec:1,paquetes:1,junta:1,rodaje:1,grupo:1,queja:1,deuda:1,contrato:1};
+const ADMT={nevada:1,ola:1,caldera:1,fuga:1,ascensor:1,plaga:1,inspec:1,paquetes:1,junta:1,rodaje:1,grupo:1,queja:1,deuda:1,contrato:1};
 const ADMO=[0,500,2000,10000];
 function admPick(e,b){const r=st.admR,ty=e.type,o=EV[ty].opts(b,e);
   if(ty==='grupo'||ty==='rodaje')return 0;
@@ -1268,6 +1342,7 @@ function act(a,d){
 }
 /* novedades: añadir una entrada nueva arriba en cada versión que se suba */
 const NOV=[
+  {n:24,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Llegan las estaciones',"The seasons arrive"),l:T(['Nieve, lluvia, flores y hojas secas: el edificio y la calle cambian con cada estación, y cada ciudad tiene su clima.','El frío y el calor pesan en el ánimo, sobre todo en los áticos y entre mayores y niños. Se arregla con calefacción, toldos, doble cristal o aire acondicionado.','Avisos nuevos: nevadas, olas de calor y averías de la caldera. Las goteras llegan cuando llueve de verdad.','En septiembre hay más gente buscando piso y en agosto menos ruido. En la pestaña Edificio puedes ver el clima y hacia dónde mira la fachada.'],['Snow, rain, blossom and autumn leaves: the building and the street change with every season, and each city has its own climate.','Cold and heat affect moods, especially on top floors and among the elderly and children. Heating, awnings, double glazing or air conditioning will help.','New notices: snowfalls, heatwaves and boiler breakdowns. Roofs now leak when it actually rains.','More people look for a flat in September, and August is quieter. The Building tab shows the climate and which way the façade faces.'])},
   {n:23,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Más cómodo en el móvil',"Easier on your phone"),l:T(['La cabecera ocupa mucho menos: dinero y fecha a la vista, y el resto en «Más».','Los botones del tiempo se quedan siempre abajo, a mano.','Al tocar una ventana, la pantalla baja sola hasta la ficha de ese piso.'],['The header is much smaller: cash and date up front, the rest under "More".','The time buttons always stay at the bottom, within reach.','Tap a window and the screen scrolls down to that flat.'])},
   {n:22,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Rellano, también en itch.io',"Rellano is on itch.io too"),l:T(['El juego ya está en ataraix.itch.io/rellano, y allí puedes dejar comentarios.','Al compartir el enlace de la web sale una imagen y una descripción.'],['The game is now at ataraix.itch.io/rellano, where you can leave comments.','Sharing the web link now shows a picture and a description.'])},
   {n:21,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Edificios con problemas',"Buildings with problems"),l:T(['En el mercado salen a veces edificios más baratos con algo que resolver.','En ruina: no puedes alquilar hasta consolidar la estructura (6 meses de obra).','Piso ocupado: juicio de 8 a 20 meses o pagar para que se vayan. Desde 1985.','Herencia en litigio: no puedes hacer obras hasta la sentencia, o llegas a un acuerdo con los herederos.','Edificio protegido: la fachada cuesta un 50 % más de rehabilitar, pero el alquiler es un 8 % más alto.','Aluminosis: edificios de 1950 a 1971, desde 1990. Refuerza las vigas antes de que caiga algún trozo de techo.'],['Cheaper buildings with something to sort out now and then come up for sale.','Derelict: you cannot let flats until the structure is shored up (6 months of works).','Squatted flat: a court case of 8 to 20 months, or pay them to leave. From 1985.','Disputed inheritance: no works until the ruling, or settle with the heirs.','Listed building: the façade costs 50 % more to restore, but rent is 8 % higher.','Aluminosis: buildings from 1950 to 1971, from 1990. Reinforce the beams before a piece of ceiling falls.'])},
@@ -1316,13 +1391,13 @@ function pElegir(){const pz=st.modo!=='edificio';return `<h2>${pz?T('Elige tu pr
   <p class="mut">${st.y0<2002?T(`Se paga en pesetas hasta que llegue el euro en 2002. `,`You pay in pesetas until the euro arrives in 2002. `):''}${T('Los edificios envejecen y llegan inventos nuevos según pasan los años.','Buildings age and new inventions arrive as the years go by.')}</p>
   <p>${T(`Es ${MESES[0]} de ${st.y0}. Tienes ${eur(AHORRO)} ahorrados. El banco financia el 70 % al ${pct(tipo())} a 20 años y la entrada sale de tus ahorros.`,`It's ${MESES[0]} ${st.y0}. You have ${eur(AHORRO)} in savings. The bank lends 70 % at ${pct(tipo())} over 20 years and the deposit comes out of your savings.`)}</p>
   <div class="picks">${st.choices.map((b,i)=>{if(pz){const d=dealPiso(b);return `<div class="card pick"><div class="thumb">${facade(b).replace(/ data-a="sel"| tabindex="0"| role="button"/g,'')}</div>
-  <h3>${esc(b.name)} · ${lbl(d.f)}</h3><p class="mut" style="margin:2px 0 8px">${sitio(b)} · ${T(`${b.floors} plantas × ${b.doors} puertas · de ${b.built} · piso ${d.f.t?'con inquilino':'vacío'}, estado ${Math.round(d.f.cond)} %`,`${b.floors} floors × ${b.doors} doors · built ${b.built} · flat ${d.f.t?'with tenant':'empty'}, condition ${Math.round(d.f.cond)} %`)}</p>
+  <h3>${esc(b.name)} · ${lbl(d.f)}</h3><p class="mut" style="margin:2px 0 8px">${sitio(b)} · ${CLI(b).d} · ${T(`${b.floors} plantas × ${b.doors} puertas · de ${b.built} · piso ${d.f.t?'con inquilino':'vacío'}, estado ${Math.round(d.f.cond)} %`,`${b.floors} floors × ${b.doors} doors · built ${b.built} · flat ${d.f.t?'with tenant':'empty'}, condition ${Math.round(d.f.cond)} %`)}</p>
   <div class="chips"><span class="chip">${esc(b.pitch[0])}</span><span class="chip neg">${esc(b.pitch[1])}</span></div>
   <div class="row"><span>${T('Precio del piso','Flat price')}</span><b>${eur(d.price)}</b></div><div class="row"><span>${T('Entrada','Deposit')}</span><b>${eur(d.ent)}</b></div>
   <div class="row"><span>${T('Te quedan en caja','Cash left')}</span><b>${eur(d.cash)}</b></div><div class="row"><span>${T('Cuota','Mortgage payment')}</span><b class="neg">${eur(d.cu)}${T('/mes','/month')}</b></div>
   <div class="row"><span>${d.f.t?T('Cobras ahora','Rent now'):T('Si lo alquilas, aprox.','If you let it, approx.')}</span><b class="pos">${eur(d.f.t?d.f.t.rent:market(b,d.f))}${T('/mes','/month')}</b></div><div class="row"><span>${T('Cuota de comunidad','Service charge')}</span><b class="neg">${eur(upkeep(b)/b.flats.length)}${T('/mes','/month')}</b></div>
   <div class="acts">${btn('elegir',T('Comprar este piso','Buy this flat'),'',0,`data-i="${i}"`,'pri')}</div></div>`}const d=deal(b);return `<div class="card pick"><div class="thumb">${facade(b).replace(/ data-a="sel"| tabindex="0"| role="button"/g,'')}</div>
-  <h3>${esc(b.name)}</h3><p class="mut" style="margin:2px 0 8px">${sitio(b)} · ${T(`${b.floors} plantas × ${b.doors} puertas · de ${b.built} · estado ${b.cond} %`,`${b.floors} floors × ${b.doors} doors · built ${b.built} · condition ${b.cond} %`)}</p>
+  <h3>${esc(b.name)}</h3><p class="mut" style="margin:2px 0 8px">${sitio(b)} · ${CLI(b).d} · ${T(`${b.floors} plantas × ${b.doors} puertas · de ${b.built} · estado ${b.cond} %`,`${b.floors} floors × ${b.doors} doors · built ${b.built} · condition ${b.cond} %`)}</p>
   <div class="chips"><span class="chip">${esc(b.pitch[0])}</span><span class="chip neg">${esc(b.pitch[1])}</span></div>
   <div class="row"><span>${T('Precio','Price')}</span><b>${eur(d.price)}</b></div><div class="row"><span>${T('Entrada','Deposit')}</span><b>${eur(d.ent)}</b></div>
   <div class="row"><span>${T('Te quedan en caja','Cash left')}</span><b>${eur(d.cash)}</b></div><div class="row"><span>${T('Cuota','Mortgage payment')}</span><b class="neg">${eur(d.cu)}${T('/mes','/month')}</b></div>

@@ -13,17 +13,11 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 ## Que la gente encuentre el juego
 
-- GIF corto del edificio pasando del día a la noche, para itch.io y para compartir.
-- Primer devlog en itch.io, y uno con cada novedad grande.
+- Un devlog con cada novedad grande (el primero ya está publicado). El siguiente, con las estaciones y un GIF del edificio nevado.
 - Foros de juegos de gestión y pixel art que admitan juegos propios, y alguna game jam.
-- Vista previa del enlace de la web (título, texto e imagen): ahora no tiene.
 
 ## Del estudio de épocas, sin hacer
 
-6. **Estaciones**:
-   - frío, calor, lluvia y polen;
-   - la fachada cambia con la nieve, las flores o los toldos;
-   - el clima depende de la ciudad y del barrio, y la orientación del edificio también cuenta.
 7. **Resto del personal**: limpieza, mantenimiento y jardinería. El portero ya existe.
 8. **Bajo comercial y transporte**:
    - el local del bajo se alquila a negocios, que cambian con la época;
@@ -62,6 +56,8 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 Ya está en el juego:
 
+- Estaciones y clima por ciudad, calefacción, toldos y orientación.
+- Versión cómoda para móvil.
 - Capítulos por época.
 - Obligaciones legales: ITE, TDT, certificado energético, accesibilidad y tope del alquiler.
 - Crisis y auges en sus fechas reales.
