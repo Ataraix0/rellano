@@ -17,7 +17,7 @@
 
 - **Cold and heat change their mood.** Top floors get the worst of it, and so do older tenants and families with children.
 - **Every city has its own climate.** You can read it before you buy. Las Palmas barely notices winter; Burgos certainly does.
-- **You can do something about it.** Central heating, a heater for a single flat, awnings, double glazing or, from 1990, air conditioning.
+- **You can do something about it.** Central heating, a heater for a single flat, awnings and, from 1990, double glazing or air conditioning.
 - **New things can go wrong.** Snow blocking the entrance, heatwaves, and a boiler that gives up in January.
 - **Small touches.** More people look for a flat in September, August is quieter, and allergic tenants dread the spring.
 
@@ -46,7 +46,7 @@ As before, Rellano is made with generative AI: I direct the design and the decis
 
 - **El frío y el calor cambian su ánimo.** Lo peor se lo llevan los áticos, los mayores y las familias con niños.
 - **Cada ciudad tiene su clima.** Puedes leerlo antes de comprar. En Las Palmas el invierno casi no se nota; en Burgos, vaya si se nota.
-- **Tiene arreglo.** Calefacción central o en un solo piso, toldos, doble cristal o, desde 1990, aire acondicionado.
+- **Tiene arreglo.** Calefacción central o en un solo piso, toldos y, desde 1990, doble cristal o aire acondicionado.
 - **Más cosas que se tuercen.** Nieve en el portal, olas de calor y una caldera que se rinde en enero.
 - **Pequeños detalles.** En septiembre hay más gente buscando piso, en agosto hay menos ruido y los alérgicos temen la primavera.
 
