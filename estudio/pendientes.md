@@ -19,9 +19,6 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 ## Del estudio de épocas, sin hacer
 
 7. **Resto del personal**: limpieza, mantenimiento y jardinería. El portero ya existe.
-8. **Bajo comercial y transporte**:
-   - el local del bajo se alquila a negocios, que cambian con la época;
-   - metro, bus y bici pública cerca del edificio.
 9. **Ver el edificio de cerca**:
    - zoom y moverse con las flechas;
    - vecinos haciendo cosas en las ventanas según sus rasgos;
@@ -46,12 +43,14 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 ## Audio
 
-14. **Música** tranquila, quizá distinta en cada época. Los efectos, el ambiente de la calle, el volumen y el silencio ya están.
+14. **Música** tranquila, quizá distinta en cada época. Los efectos, el ambiente de la calle, el volumen y el silencio ya están. Al hacerla, añadir su opción en Ajustes.
 
 ## Hecho recientemente
 
 Ya está en el juego:
 
+- Locales del bajo con negocios de cada época, y transporte cercano.
+- Pantalla de Ajustes: idioma, tiempo, ritmo, moneda, sonido, día y noche, texto y dificultad.
 - Sonido: efectos y ambiente de la calle, con volumen y silencio.
 - Estaciones y clima por ciudad, calefacción, toldos y orientación.
 - Versión cómoda para móvil.
