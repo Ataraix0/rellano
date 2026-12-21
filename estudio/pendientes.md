@@ -40,6 +40,7 @@ Actualizado el 21/12/2026. Todo lo pedido o estudiado que aún no está en el ju
 
 Ya está en el juego:
 
+- Jugar con el teclado (petición de un jugador en itch.io).
 - Personal por edificio: limpieza, mantenimiento, jardinería y portero, con suciedad del portal.
 - Ver el edificio de cerca: zoom, arrastre, flechas y vecinos haciendo cosas en las ventanas.
 - Música por épocas, con su opción y volumen en Ajustes.

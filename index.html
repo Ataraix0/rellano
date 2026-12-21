@@ -83,6 +83,8 @@ button{font:inherit;color:inherit}
 .b small{display:block;font-weight:400;color:var(--mut);font-size:15px}
 .b.pri{background:var(--ink);color:var(--bg)}.b.pri small{color:inherit;opacity:.85}
 .b.warn{border-color:var(--bad);color:var(--bad);box-shadow:4px 4px 0 var(--bad)}
+kbd{font:inherit;font-size:.8em;font-weight:700;border:2px solid currentColor;padding:0 5px;margin-left:8px;opacity:.75;white-space:nowrap}.b kbd,.next kbd{display:inline-block}.tecl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0}.tecl kbd{margin:0 4px 0 0}
+@media(hover:none){.b kbd{display:none}}
 .b:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .b:focus-visible,.stabs button:focus-visible,.btabs button:focus-visible,.next:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
 .card{background:var(--panel);border:4px solid var(--ink);border-radius:0;padding:12px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
@@ -1332,14 +1334,15 @@ function pPiso(b){
   }
   return h}
 /* el mismo menú para todos los pisos: lo que no se puede hacer sale apagado con el motivo */
+const tecla=k=>`<kbd aria-hidden="true">${k}</kbd>`;
 const opt=(ok,a,l,sm,why,c,x,cls)=>btn(a,l,ok?sm:why,ok?c:0,x+(ok?'':' disabled'),cls);
 function menuPiso(b,f){const t=f.t,x=`data-f="${f.id}"`,vac=T('El piso está vacío','The flat is empty');
   if(f.ow){const opt0=(ok,a,l,sm,why,c,x2,cls)=>opt(false,a,l,sm,T('No es tu piso','Not your flat'),c,x2,cls);const pr=Math.round(pisoPrice(b,f)*1.15/1000)*1000,ent=Math.round(pr*.3);
     return `<div class="menu">${[['talk',T('Hablar con el inquilino','Talk to the tenant')],['fix',T('Reparar el piso','Repair the flat')],['reform',T('Reforma integral','Full renovation')],['insul',T('Insonorizar','Soundproof')],['up',T('Subir alquiler 5 %','Raise rent 5 %')],['down',T('Bajar alquiler 5 %','Lower rent 5 %')],['mv',T('Mudar a otro piso','Move to another flat')],['out',T('Rescindir contrato','End the tenancy')]].map(([a,l])=>opt0(0,a,l,'','',0,x)).join('')}
     ${opt(f.ow.no<=st.m,'oferta',T('Ofrecer comprarlo','Offer to buy it'),T(`${eur(pr)} · entrada ${eur(ent)} y el resto con hipoteca`,`${eur(pr)} · ${eur(ent)} down, the rest on a mortgage`),T(`No quiere vender hasta ${fecha(f.ow.no)}`,`Won't sell until ${fecha(f.ow.no)}`),ent,x,'pri')}</div>`}
   return `<div class="menu">
-  ${opt(t&&t.talked!==st.m,'talk',t?T('Hablar con ','Talk to ')+esc(first(t)):T('Hablar con el inquilino','Talk to the tenant'),T('Gratis · sube algo el ánimo','Free · lifts their mood a little'),t?T('Ya habéis hablado este mes','You already talked this month'):vac,0,x)}
-  ${opt(f.cond<95,'fix',T('Reparar el piso','Repair the flat'),'−'+eur(600)+T(' · +25 % estado',' · +25 % condition'),T('Está en buen estado','It is in good condition'),600,x)}
+  ${opt(t&&t.talked!==st.m,'talk',t?T('Hablar con ','Talk to ')+esc(first(t))+tecla(T('H','T')):T('Hablar con el inquilino','Talk to the tenant'),T('Gratis · sube algo el ánimo','Free · lifts their mood a little'),t?T('Ya habéis hablado este mes','You already talked this month'):vac,0,x)}
+  ${opt(f.cond<95,'fix',T('Reparar el piso','Repair the flat')+tecla('R'),'−'+eur(600)+T(' · +25 % estado',' · +25 % condition'),T('Está en buen estado','It is in good condition'),600,x)}
   ${opt(!t&&f.cond<98,'reform',T('Reforma integral','Full renovation'),'−'+eur(2800)+T(' · estado al 100 %',' · condition to 100 %'),t?T('Solo con el piso vacío','Only when the flat is empty'):T('Ya está como nuevo','Already as good as new'),2800,x)}
   ${opt(!f.insul,'insul',T('Insonorizar','Soundproof'),'−'+eur(1500)+T(' · ruido −65 %',' · noise −65 %'),T('Ya está insonorizado','Already soundproofed'),1500,x)}
   ${(()=>{const top=YN()>=2023&&st.y0<2027;return opt(!!t&&!(top&&t.upY===YN()),'up',top?T('Subir alquiler 3 %','Raise rent 3 %'):T('Subir alquiler 5 %','Raise rent 5 %'),t?`→ ${eur(t.rent*(top?1.03:1.05))} · ${T('ánimo','mood')} −${top?4:7}${top?T(' · tope legal',' · legal cap'):''}`:'',t?T('Ya lo subiste este año (tope legal)','Already raised this year (legal cap)'):vac,0,x)})()}
@@ -1569,6 +1572,7 @@ function pAj(){const g=(k,v,ops,d)=>`<div class="stabs" role="group">${ops.map((
   ${h(T('Día y noche','Day and night'),g('noche',cfg.noche,[[1,T('Se hace de noche','Night falls')],[0,T('Siempre de día','Always daytime')]]))}
   ${h(T('Lluvia, nieve y hojas en el aire','Falling rain, snow and leaves'),g('fx',cfg.fx,si,cfg.fx?'':T('El clima sigue contando, pero no se dibuja cayendo.','The weather still matters, it just isn\'t drawn falling.')))}
   ${h(T('Tamaño del texto','Text size'),g('grande',cfg.grande,[[0,'Normal'],[1,T('Grande','Large')]]))}
+  ${h(T('Teclado','Keyboard'),`<div class="tecl" id="tecl">${TECLAS().map(([k,d])=>`<span>${k.map(tecla).join('')}</span><span>${d}</span>`).join('')}</div>`)}
   ${st.choices?'':h(T('Dificultad de esta partida','Difficulty of this game'),g('dif',df,DIF.map((x,i)=>[i,x.n]),DIF[df].d))}
   <div class="acts" style="margin-top:20px">${btn('ajcerrar',T('Listo','Done'),'',0,'id="ajok"','pri')}</div></div></div>`}
 function pintaAj(){const e=document.getElementById('ajp'),b=document.getElementById('aj');if(!e||!b)return;document.body.classList.toggle('grande',!!cfg.grande);
@@ -1701,6 +1705,7 @@ function act(a,d){
 }
 /* novedades: añadir una entrada nueva arriba en cada versión que se suba */
 const NOV=[
+  {n:30,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Se puede jugar con el teclado',"Play with the keyboard"),l:T(['Muévete por los pisos con W A S D o las flechas, repara con R y habla con H.','Con N saltas al siguiente piso que necesita algo, también en tus otros edificios.','Responde a los avisos con los números, y con F terminas el mes.','La lista completa está en Ajustes o pulsando «?».'],['Move between flats with W A S D or the arrow keys, repair with R and talk with T.','Press N to jump to the next flat that needs something, in your other buildings too.','Answer notices with the number keys, and press F to end the month.','The full list is in Settings, or press "?".'])},
   {n:29,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Personal para el edificio',"Staff for the building"),l:T(['Contrata limpieza, mantenimiento y jardinería en la pestaña Edificio. Los verás trabajar en la calle.','El portal se ensucia más cuantos más vecinos hay: un portal sucio baja el ánimo y trae cucarachas.','El de mantenimiento arregla fugas, ascensor y caldera antes de que te llegue el aviso.','El portero pasa a esa misma lista y ya se le puede despedir. Dos retos nuevos.'],['Hire cleaning, maintenance and gardening in the Building tab. You will see them at work in the street.','The entrance gets dirtier the more neighbours there are: a dirty entrance lowers the mood and brings cockroaches.','Maintenance staff fix leaks, the lift and the boiler before the notice reaches you.','The concierge joins the same list and can now be let go. Two new challenges.'])},
   {n:28,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('El edificio de cerca',"The building up close"),l:T(['Acércate al edificio con los botones, la rueda del ratón o dos dedos, y muévete arrastrando o con las flechas.','Cada vecino hace su vida en la ventana según cómo es, la hora y la época: cocinar, tocar la guitarra, ver la tele, dormir…','La ficha de cada piso dice qué está haciendo su vecino.'],['Zoom in on the building with the buttons, the mouse wheel or two fingers, and move around by dragging or with the arrow keys.','Each tenant gets on with life at the window depending on who they are, the time and the era: cooking, playing the guitar, watching TV, sleeping…','Each flat’s page says what its tenant is up to.'])},
   {n:27,f:T('21 de diciembre de 2026',"21 December 2026"),t:T('Música',"Music"),l:T(['Música tranquila que cambia con la época: guitarra en los 70, sintetizador en los 80 y 90, y piano desde 2000.','Empieza apagada. Enciéndela y elige su volumen en Ajustes o en el botón del altavoz.'],['Quiet music that changes with the era: guitar in the 70s, synths in the 80s and 90s, and piano from 2000.','It starts switched off. Turn it on and set its volume in Settings or with the speaker button.'])},
@@ -1797,11 +1802,38 @@ document.addEventListener('pointerdown',()=>toca=Date.now()+1500);['pointerup','
   ['touchstart','touchmove'].forEach(k=>S.addEventListener(k,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false}));
   /* la rueda acerca solo si la página ya está arriba del todo; si no, la página se desplaza como siempre */
   S.addEventListener('wheel',e=>{const n=Date.now(),nuevo=n-rued>250;rued=n;if(nuevo)sube=e.ctrlKey||cam.z>1||(e.deltaY<0&&scrollY<=0);if(!sube||!e.deltaY||(cam.z<=1&&e.deltaY>0&&!e.ctrlKey))return;e.preventDefault();toca=n+200;acerca(cam.z*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-60,60)*(e.ctrlKey?.012:.004)),e.clientX,e.clientY)},{passive:false});
-  document.addEventListener('keydown',e=>{if(!st||st.choices||st.modal||ajAb||e.ctrlKey||e.metaKey||e.altKey)return;const en=e.target===document.body||S.contains(e.target);if(!en)return;
+  document.addEventListener('keydown',e=>{if(!st||st.choices||st.modal||ajAb||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.matches&&e.target.matches('input,textarea,select'))return;
     const f={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
     if(f){if(cam.z<=1)return;e.preventDefault();const p=.12/cam.z;cam.x+=f[0]*cam.W*p;cam.y+=f[1]*cam.H*p;encuadra()}
     else if(e.key==='+'||e.key==='=')acerca(cam.z*1.5);else if(e.key==='-')acerca(cam.z/1.5);else if(e.key==='0')acerca(1)})}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&!el.disabled){const baja=el.dataset.a==='sel'||el.dataset.a==='locales'||(el.dataset.a==='tab'&&el.closest('#btabs'));audio();const p=foto(),ac=el.dataset.a;const kv=ac==='aj'&&[el.dataset.k,el.dataset.v];act(ac,el.dataset);suena(ac,p);if(ac==='ajustes')document.getElementById('ajt').focus();if(ac==='ajcerrar')document.getElementById('aj').focus();if(kv){const n=document.querySelector(`#ajp [data-k="${kv[0]}"][data-v="${kv[1]}"]`);if(n)n.focus()}if(baja)verFicha()}});
+/* ---------- teclado ---------- */
+const TECLAS=()=>[[['W','A','S','D'],T('Elegir piso. Con las flechas también, si no has acercado el dibujo','Choose a flat. Arrow keys work too, unless you have zoomed in')],[['N'],T('Ir al siguiente piso que necesita algo','Go to the next flat that needs something')],[['R'],T('Reparar el piso','Repair the flat')],[['H','T'],T('Hablar con el inquilino','Talk to the tenant')],[['1','…','9'],T('Responder al primer aviso, o elegir candidato en un piso libre','Answer the first notice, or pick an applicant in an empty flat')],[['Q'],T('Ver los avisos','See the notices')],[['Z','X'],T('Edificio anterior y siguiente','Previous and next building')],[['P'],T('Pausa y seguir (también con la barra espaciadora)','Pause and play (space bar too)')],[['F'],T('Fin de mes','End of month')],[['M'],T('Silencio','Mute')],[['?'],T('Ver esta lista','Show this list')]];
+/* un piso pide algo: está estropeado, su inquilino está a disgusto y aún no habéis hablado, o está libre y hay quien lo quiere */
+const pide=(b,f)=>mio(f)&&!f.okupa&&(f.cond<70||(f.t?f.t.happy<60&&f.t.talked!==st.m:b.apps.length>0));
+function elige(b,f){const i=st.buildings.indexOf(b);if(i!==st.ui.b)act('bld',{i});act('sel',{f:f.id});if(cam.z>1){const c=document.querySelector(`#fach .cell[data-f="${f.id}"]`);if(c&&c.getBBox){const x=c.getBBox();cam.x=x.x+x.width/2-cam.W/cam.z/2;cam.y=x.y+x.height/2-cam.H/cam.z/2;encuadra()}}}
+function mueve(dx,dy){const b=B(),f=st.ui.f&&F(b,st.ui.f);if(!f||st.ui.tab!=='piso'){elige(b,f||at(b,1,0)||b.flats[0]);return}const g=at(b,f.floor+dy,f.door+dx);if(g)elige(b,g)}
+function siguiente(){const n=st.buildings.length,b0=B(),i0=b0.flats.findIndex(f=>f.id===st.ui.f);for(let k=0;k<=n;k++){const b=st.buildings[(st.ui.b+k)%n],fs=k===0?b.flats.slice(i0+1):k===n?b.flats.slice(0,i0+1):b.flats,f=fs.find(f=>pide(b,f));if(f){elige(b,f);return}}toast(T('Todos los pisos están bien','Every flat is fine'))}
+/* pulsa el botón que ya hay en pantalla, así valen las mismas reglas que con el ratón */
+function pulsaB(sel,n=0){const e=document.querySelectorAll(sel)[n];if(!e)return false;if(e.disabled){const m=e.querySelector('small');toast(m&&!/^[−+→]/.test(m.textContent)?m.textContent:T('No hay dinero suficiente',"You haven't got enough money"))}else e.click();return true}
+function atajo(k){
+  const m={w:[0,1],s:[0,-1],a:[-1,0],d:[1,0]}[k];if(m){mueve(...m);return true}
+  if(k==='n'){siguiente();return true}
+  if(k==='r'||k==='h'||k==='t'){if(!st.ui.f||!F(B(),st.ui.f)){toast(T('Elige antes un piso','Choose a flat first'));return true}if(st.ui.tab!=='piso')act('tab',{t:'piso'});return pulsaB(`#side .menu [data-a="${k==='r'?'fix':'talk'}"]`)}
+  if(k==='q'){act('tab',{t:'avisos'});return true}
+  if(k==='z'||k==='x'){const n=st.buildings.length;if(n>1)act('bld',{i:(st.ui.b+(k==='x'?1:n-1))%n});return true}
+  if(k==='p'||k===' ')return st.modoT!=='turnos'&&pulsaB('#fast [data-a="vel"]');
+  if(k==='f')return pulsaB('#next');
+  if(/^[1-9]$/.test(k)){const c=st.ui.tab==='avisos'&&document.querySelector('#side .card.ev');if(c){const e=c.querySelectorAll('[data-a="ev"]')[k-1];if(e&&!e.disabled)e.click();return true}return st.ui.tab==='piso'&&pulsaB('#side [data-a="rent"]',k-1)}
+  if(k==='?'){act('ajustes',{});const t=document.getElementById('tecl');document.getElementById('ajt').focus();if(t)t.scrollIntoView({block:'center'});return true}
+  return false}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||!st||st.choices||ajAb)return;const el=e.target,libre=el===document.body||(el.closest&&el.closest('#stage'));
+  if(el.matches&&el.matches('input,textarea,select'))return;
+  if(st.modal){if(e.key==='Enter'&&libre){e.preventDefault();pulsaB('#modal .b.pri')}return}
+  let k=e.key.length===1?e.key.toLowerCase():{ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key];if(!k)return;
+  if(e.key.length>1&&cam.z>1||k===' '&&el!==document.body)return;
+  if(e.repeat&&!'wasd'.includes(k))return;
+  if(atajo(k))e.preventDefault()});
 /* en móvil la ficha queda debajo del edificio: se baja hasta ella */
 function verFicha(){if(window.matchMedia&&matchMedia('(max-width:880px)').matches)document.getElementById('side').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.cell');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('sel',el.dataset);verFicha()}});
